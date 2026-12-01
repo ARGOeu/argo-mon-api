@@ -122,13 +122,17 @@ response=$(curl -s -w "\n%{http_code}" -X POST \
   -d "{\"name\": \"status-pages\"}")
 
 status=$(echo "$response" | tail -n1)
+resp_body=$(echo "$response" | sed '$d')
 
-if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+if [ "$status" -ge 200 ] && [ "$status" -lt 300 ]; then
+  echo "✅ Success: status-pages group created successfully"
+elif echo "$resp_body" | grep -q "already existed"; then
+  echo "ℹ️  status-pages group already exists, skipping"
+else
   echo "❌ Request failed with HTTP $status"
+  echo "DEBUG: body: $resp_body"
   exit 1
 fi
-
-echo "✅ Success: status-pages group created successfully"
 
 sleep 1
 
@@ -141,6 +145,7 @@ status=$(echo "$response" | tail -n1)
 
 if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
   echo "❌ HTTP error: $status"
+  echo "DEBUG: body: $body"
   exit 1
 fi
 
@@ -164,6 +169,7 @@ status=$(echo "$response" | tail -n1)
 
 if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
   echo "❌ Failed to add role '${SUPER_ADMIN_ROLE}' to status-pages group. HTTP $status"
+  echo "DEBUG: body: $(echo "$response" | sed '$d')"
   exit 1
 fi
 
@@ -177,13 +183,17 @@ response=$(curl -s -w "\n%{http_code}" -X POST \
   -d "{\"name\": \"members\"}")
 
 status=$(echo "$response" | tail -n1)
+resp_body=$(echo "$response" | sed '$d')
 
-if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+if [ "$status" -ge 200 ] && [ "$status" -lt 300 ]; then
+  echo "✅ Success: members group created successfully"
+elif echo "$resp_body" | grep -q "already existed"; then
+  echo "ℹ️  members group already exists, skipping"
+else
   echo "❌ Request failed with HTTP $status"
+  echo "DEBUG: body: $resp_body"
   exit 1
 fi
-
-echo "✅ Success: members group created successfully"
 
 
 response=$(curl -s -w "\n%{http_code}" -X POST \
@@ -220,6 +230,7 @@ status=$(echo "$response" | tail -n1)
 
 if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
   echo "❌ Request failed with HTTP $status"
+  echo "DEBUG: body: $(echo "$response" | sed '$d')"
   exit 1
 fi
 
