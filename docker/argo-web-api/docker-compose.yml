@@ -1,0 +1,61 @@
+services:
+  argo-web-api-files:                 
+    image: alpine:3.18
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache curl >/dev/null &&
+        curl -fsSL https://raw.githubusercontent.com/ARGOeu/argo-web-api/devel/docker/files/init_mongo.js -o /files/init_mongo.js &&
+        curl -fsSL https://raw.githubusercontent.com/ARGOeu/argo-web-api/devel/docker/files/argo-web-api.conf -o /files/argo-web-api.conf &&
+        touch /files/.ready &&
+        sleep infinity
+    volumes:
+      - argo-web-api-files:/files     # volume renamed too
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /files/.ready"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  mongodb:
+    image: mongo:7.0
+    depends_on:
+      argo-web-api-files:             # reference 1
+        condition: service_healthy
+    environment:
+      MONGO_INITDB_DATABASE: argo_core
+    tmpfs:
+      - /data/db
+      - /data/configdb
+    volumes:
+      - argo-web-api-files:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  argo-web-api:
+    build:
+      context: https://github.com/ARGOeu/argo-web-api.git#devel
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8843:443"
+    depends_on:
+      argo-web-api-files:             # reference 2
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    volumes:
+      - argo-web-api-files:/etc/argo:ro
+    command: /app/argo-web-api -conf /etc/argo/argo-web-api.conf
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 443"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  argo-web-api-files:
