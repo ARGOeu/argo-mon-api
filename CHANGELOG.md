@@ -37,6 +37,8 @@ According to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) , the `Unr
 -[#263](https://github.com/ARGOeu/argo-mon-api/pull/263) ARGO-6008 Start time in N/A in status in most tenants
 -[#265](https://github.com/ARGOeu/argo-mon-api/pull/265) ARGO-5363: Change Description In emails in invitation
 -[#268](https://github.com/ARGOeu/argo-mon-api/pull/268) ARGO-6050: Enable CORS for tenant logos in all environments
+-[#273](https://github.com/ARGOeu/argo-mon-api/pull/273) ARGO-6076 Investigate 502 error when fetch EGI's recomputation
+
 
 
 
