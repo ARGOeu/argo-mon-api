@@ -86,11 +86,14 @@ public class RecomputationService {
 
         return webApiService.updateRecomputation(tenant.id, recomputationId, request);
     }
-
     @Transactional
-    public  PageResource<RecomputationResponse>  getRecomputations(String tenantId, String date, String reportId, int page,
-                                                                         int size,
-                                                                         UriInfo uriInfo ) {
+    public PageResource<RecomputationResponse> getRecomputations(
+            String tenantId,
+            String date,
+            String reportId,
+            int page,
+            int size,
+            UriInfo uriInfo) {
 
         var tenant = tenantRepository.findById(tenantId);
 
@@ -101,14 +104,15 @@ public class RecomputationService {
             reportName = report.info.name;
         }
 
-        var recomputations = webApiService.getRecomputations(tenant.id, date, reportName);
-        var data = recomputations.getData();
+        var recomputations = webApiService.getRecomputations(
+                tenant.id, date, reportName);
 
+        var data = recomputations.getData();
 
         int totalElements = data.size();
         int totalPages = (int) Math.ceil((double) totalElements / size);
 
-        int fromIndex = Math.min((page) * size, totalElements);
+        int fromIndex = Math.min(page * size, totalElements);
         int toIndex = Math.min(fromIndex + size, totalElements);
 
         var content = data.subList(fromIndex, toIndex);
@@ -122,25 +126,24 @@ public class RecomputationService {
 
         var links = new ArrayList<PageLink>();
 
-        if (totalPages > 1 && page <= totalPages) {
+        if (totalPages > 0 && page < totalPages) {
             links.add(buildPageLink(uriInfo, 1, size, "first"));
             links.add(buildPageLink(uriInfo, totalPages, size, "last"));
+            links.add(buildPageLink(uriInfo, page + 1, size, "next"));
+        }
+
+        if (page > 1 && page <= totalPages) {
+            links.add(buildPageLink(uriInfo, page - 1, size, "prev"));
+        }
+
+        if (page >= 1 && page <= totalPages) {
             links.add(buildPageLink(uriInfo, page, size, "self"));
-
-            if (page > 1 && !content.isEmpty()) {
-                links.add(buildPageLink(uriInfo, page - 1, size, "prev"));
-            }
-
-            if (page < totalPages && !content.isEmpty()) {
-                links.add(buildPageLink(uriInfo, page + 1, size, "next"));
-            }
         }
 
         pageResource.setLinks(links);
 
         return pageResource;
     }
-
 
     @Transactional
     public ArgoRecomputationResponse getRecomputationById(String tenantId, String recomputationId) {

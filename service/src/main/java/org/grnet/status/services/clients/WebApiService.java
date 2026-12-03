@@ -1,5 +1,6 @@
 package org.grnet.status.services.clients;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -41,6 +42,9 @@ public class WebApiService {
 
     @Inject
     TenantRepository tenantRepository;
+
+    @Inject
+    ObjectMapper objectMapper;
 
     private static final Logger LOG = Logger.getLogger(WebApiService.class);
 
@@ -1511,21 +1515,36 @@ public class WebApiService {
         }
     }
 
-    public ArgoRecomputationResponse<List<RecomputationResponse>> getRecomputations(String tenantId, String date, String report) {
+    public ArgoRecomputationResponse<List<RecomputationResponse>> getRecomputations(
+            String tenantId, String date, String report) {
 
-        try {
-            return argoWebApiClient.getRecomputations(
-                    accessToken,
-                    tenantId,
-                    date,
-                    report
+        try (var response = argoWebApiClient.getRecomputations(
+                accessToken,
+                tenantId,
+                date,
+                report
+        )) {
+
+            if (response.getStatus() != 200) {
+                throw new WebApplicationException(
+                        "Failed to retrieve recomputations from Web API. HTTP status: "
+                                + response.getStatus(),
+                        response.getStatus()
+                );
+            }
+
+            var json = response.readEntity(String.class);
+
+            return objectMapper.readValue(
+                    json,
+                    new TypeReference<ArgoRecomputationResponse<List<RecomputationResponse>>>() {}
             );
-        } catch (RuntimeException e) {
-            LOG.error("Failed to create recomputation", e);
-            throw e;
+
+        } catch (Exception e) {
+            LOG.errorf(e, "Failed to retrieve recomputations for tenant %s", tenantId);
+            throw new RuntimeException("Failed to retrieve recomputations", e);
         }
     }
-
 
     public ArgoRecomputationResponse getRecomputationById(String tenantId, String recomputationId) {
 
