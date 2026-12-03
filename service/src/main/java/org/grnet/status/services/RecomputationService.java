@@ -1,5 +1,6 @@
 package org.grnet.status.services;
 
+import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -16,12 +17,16 @@ import org.grnet.status.dtos.recomputations.AppliedStatusChangeDto;
 import org.grnet.status.dtos.recomputations.ExcludeMetricDto;
 import org.grnet.status.dtos.recomputations.RecomputationElement;
 import org.grnet.status.dtos.recomputations.RecomputationRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationStatusApiResponse;
+import org.grnet.status.dtos.recomputations.RecomputationStatusRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationStatusResponseDto;
 import org.grnet.status.dtos.recomputations.RecomputationUpdateResponse;
 import org.grnet.status.dtos.statuspage.StatusPageResponseDto;
 import org.grnet.status.enums.ArgoItemStatusEnum;
 import org.grnet.status.mappers.StatusPageMapper;
 import org.grnet.status.repositories.TenantRepository;
 import org.grnet.status.services.clients.WebApiService;
+import org.jboss.logging.Logger;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,7 +41,8 @@ import java.util.stream.Collectors;
  */
 @ApplicationScoped
 public class RecomputationService {
-
+    private static final Logger LOG = Logger.getLogger(RecomputationService.class);
+;
     @Inject
     TenantRepository tenantRepository;
     @Inject
@@ -293,5 +299,20 @@ public class RecomputationService {
                         .toString())
                 .rel(rel)
                 .build();
+    }
+    public RecomputationStatusResponseDto updateRecomputationStatus(
+            String tenantId,
+            String recomputationId,
+            RecomputationStatusRequestDto request) {
+
+        try {
+            var response = webApiService.updateRecomputationStatus(tenantId,recomputationId,request);
+
+            return response.getStatus();
+
+        } catch (RuntimeException e) {
+            LOG.errorf(e, "Failed to update status of recomputation %s", recomputationId);
+            throw e;
+        }
     }
 }
