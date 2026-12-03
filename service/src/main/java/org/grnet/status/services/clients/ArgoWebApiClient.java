@@ -861,7 +861,8 @@ public interface ArgoWebApiClient {
 
     @GET
     @Path("/api/v2/recomputations")
-    ArgoRecomputationResponse<List<RecomputationResponse>> getRecomputations(
+    @Produces(MediaType.APPLICATION_JSON)
+    Response getRecomputations(
             @HeaderParam("x-api-key") String apiKey,
             @HeaderParam("x-tenant-id") String tenantId,
             @QueryParam("date") String date,
