@@ -68,6 +68,7 @@ import org.grnet.status.dtos.project.ProjectResponseDto;
 import org.grnet.status.dtos.readiness.WebApiTenantReadiness;
 import org.grnet.status.dtos.recomputations.RecomputationElement;
 import org.grnet.status.dtos.recomputations.RecomputationRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationStatusRequestDto;
 import org.grnet.status.dtos.report.FullReportResponseDto;
 import org.grnet.status.dtos.report.PartialReportResponseDto;
 import org.grnet.status.dtos.status.StatusGroupResponseDto;
@@ -103,6 +104,7 @@ import org.grnet.status.dtos.topology.EndpointTopologyDto;
 import org.grnet.status.dtos.topology.FeedTopologyDto;
 import org.grnet.status.dtos.topology.GroupTopologyDto;
 import org.grnet.status.dtos.topology.ServiceTypeDto;
+import org.grnet.status.enums.RecomputationStatus;
 import org.grnet.status.enums.resources.AggregationProfileResource;
 import org.grnet.status.enums.resources.DowntimeResource;
 import org.grnet.status.enums.resources.IncidentResource;
@@ -131,6 +133,7 @@ import org.grnet.status.services.TopologyService;
 import org.grnet.status.util.Utility;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.eclipse.microprofile.openapi.annotations.enums.ParameterIn.QUERY;
@@ -7807,62 +7810,62 @@ public class TenantEndpoint {
                             schema = @Schema(
                                     implementation = RecomputationRequestDto.class,
                                     example = """
-                {
-                  "requester_name": "John Doe",
-                  "requester_email": "john.doe@grnet.gr",
-                  "reason": "Recomputation due to monitoring configuration changes",
-                  "start_time": "2025-10-22T12:44:48.107Z",
-                  "end_time": "2025-10-22T13:44:48.107Z",
-                  "report": "CORE",
-                  "exclude": ["HELPDESK", "ESHOP"],
-                  "exclude_monitoring_source": [
-                    {
-                      "host": "host01.example.org",
-                      "start_time": "2025-10-22T12:44:48.107Z",
-                      "end_time": "2025-10-22T13:44:48.107Z"
-                    },
-                    {
-                      "host": "host02.example.org",
-                      "start_time": "2025-10-22T12:50:00.000Z",
-                      "end_time": "2025-10-22T13:30:00.000Z"
-                    }
-                  ],
-                  "exclude_metrics": [
-                    {
-                      "metric": "http_check",
-                      "hostname": "help.tenant-test.foo",
-                      "service": "webportal",
-                      "group": "HELPDESK"
-                    },
-                    {
-                      "metric": "cert_check"
-                    }
-                  ],
-                  "applied_status_changes": [
-                    {
-                      "metric": "auth_check",
-                      "hostname": "api-eshop.tenant-test.foo",
-                      "service": "api",
-                      "group": "HELPDESK",
-                      "state": "OK"
-                    },
-                    {
-                      "service": "api",
-                      "state": "WARNING"
-                    },
-                    {
-                      "metric": "http_check",
-                      "hostname": "wiki.tenant-test.foo",
-                      "service": "webportal",
-                      "group": "WIKI",
-                      "state": "OK"
-                    }
-                  ]
-                }
-                """
+                                            {
+                                              "requester_name": "John Doe",
+                                              "requester_email": "john.doe@grnet.gr",
+                                              "reason": "Recomputation due to monitoring configuration changes",
+                                              "start_time": "2025-10-22T12:44:48.107Z",
+                                              "end_time": "2025-10-22T13:44:48.107Z",
+                                              "report": "CORE",
+                                              "exclude": ["HELPDESK", "ESHOP"],
+                                              "exclude_monitoring_source": [
+                                                {
+                                                  "host": "host01.example.org",
+                                                  "start_time": "2025-10-22T12:44:48.107Z",
+                                                  "end_time": "2025-10-22T13:44:48.107Z"
+                                                },
+                                                {
+                                                  "host": "host02.example.org",
+                                                  "start_time": "2025-10-22T12:50:00.000Z",
+                                                  "end_time": "2025-10-22T13:30:00.000Z"
+                                                }
+                                              ],
+                                              "exclude_metrics": [
+                                                {
+                                                  "metric": "http_check",
+                                                  "hostname": "help.tenant-test.foo",
+                                                  "service": "webportal",
+                                                  "group": "HELPDESK"
+                                                },
+                                                {
+                                                  "metric": "cert_check"
+                                                }
+                                              ],
+                                              "applied_status_changes": [
+                                                {
+                                                  "metric": "auth_check",
+                                                  "hostname": "api-eshop.tenant-test.foo",
+                                                  "service": "api",
+                                                  "group": "HELPDESK",
+                                                  "state": "OK"
+                                                },
+                                                {
+                                                  "service": "api",
+                                                  "state": "WARNING"
+                                                },
+                                                {
+                                                  "metric": "http_check",
+                                                  "hostname": "wiki.tenant-test.foo",
+                                                  "service": "webportal",
+                                                  "group": "WIKI",
+                                                  "state": "OK"
+                                                }
+                                              ]
+                                            }
+                                            """
                             )
                     )
-            )RecomputationRequestDto request) {
+            ) RecomputationRequestDto request) {
 
 
         var topologies = recomputationService.createRecomputation(id, request);
@@ -7953,50 +7956,50 @@ public class TenantEndpoint {
                                     name = "Recomputation request example",
                                     summary = "Example with multiple exclusions and status changes",
                                     value = """
-                {
-                  "requester_name": "John Doe",
-                  "requester_email": "john.doe@grnet.gr",
-                  "reason": "Recomputation due to monitoring configuration changes",
-                  "start_time": "2025-10-22T12:44:48.107Z",
-                  "end_time": "2025-10-22T13:44:48.107Z",
-                  "report": "CORE",
-                  "exclude": [
-                    "HELPDESK"
-                  ],
-                  "exclude_monitoring_source": [
-                    {
-                      "host": "host01.example.org",
-                      "start_time": "2025-10-22T12:44:48.107Z",
-                      "end_time": "2025-10-22T13:44:48.107Z"
-                    },
-                    {
-                      "host": "host02.example.org",
-                      "start_time": "2025-10-22T12:44:48.107Z",
-                      "end_time": "2025-10-22T13:44:48.107Z"
-                    }
-                  ],
-                  "exclude_metrics": [
-                    {
-                      "metric": "http_check",
-                      "hostname": "help.tenant-test.foo",
-                      "service": "webportal",
-                      "group": "HELPDESK"
-                    },
-                    {
-                      "metric": "cert_check"
-                    }
-                  ],
-                  "applied_status_changes": [
-                    {
-                      "metric": "auth_check",
-                      "hostname": "api-eshop.tenant-test.foo",
-                      "service": "api",
-                      "group": "HELPDESK",
-                      "state": "OK"
-                    }
-                  ]
-                }
-                """
+                                            {
+                                              "requester_name": "John Doe",
+                                              "requester_email": "john.doe@grnet.gr",
+                                              "reason": "Recomputation due to monitoring configuration changes",
+                                              "start_time": "2025-10-22T12:44:48.107Z",
+                                              "end_time": "2025-10-22T13:44:48.107Z",
+                                              "report": "CORE",
+                                              "exclude": [
+                                                "HELPDESK"
+                                              ],
+                                              "exclude_monitoring_source": [
+                                                {
+                                                  "host": "host01.example.org",
+                                                  "start_time": "2025-10-22T12:44:48.107Z",
+                                                  "end_time": "2025-10-22T13:44:48.107Z"
+                                                },
+                                                {
+                                                  "host": "host02.example.org",
+                                                  "start_time": "2025-10-22T12:44:48.107Z",
+                                                  "end_time": "2025-10-22T13:44:48.107Z"
+                                                }
+                                              ],
+                                              "exclude_metrics": [
+                                                {
+                                                  "metric": "http_check",
+                                                  "hostname": "help.tenant-test.foo",
+                                                  "service": "webportal",
+                                                  "group": "HELPDESK"
+                                                },
+                                                {
+                                                  "metric": "cert_check"
+                                                }
+                                              ],
+                                              "applied_status_changes": [
+                                                {
+                                                  "metric": "auth_check",
+                                                  "hostname": "api-eshop.tenant-test.foo",
+                                                  "service": "api",
+                                                  "group": "HELPDESK",
+                                                  "state": "OK"
+                                                }
+                                              ]
+                                            }
+                                            """
                             )
                     )
             ) RecomputationRequestDto request) {
@@ -8334,6 +8337,137 @@ public class TenantEndpoint {
 
         return Response.ok().entity(topologies).build();
     }
+
+
+    @Tag(name = "Recomputations")
+    @Operation(
+            summary = "Update a tenant's recomputation status by id from Argo Web Api.",
+            description = "Updates a specific tenant's recomputation status."
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Status Update completed.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @POST
+    @Path("/{id}/recomputations/{recomputation-id}/status")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )
+    public Response updateRecomputationStatus(
+            @Parameter(description = "The ID of the tenant.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+
+            @Parameter(description = "The ID of the recomputation.",
+                    required = true,
+                    example = "c1ac1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("recomputation-id")
+            @Valid String recomputationId,
+
+            @Valid @NotNull(message = "The request body is empty.")
+            @RequestBody(
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON,
+                            examples = @ExampleObject(
+                                    name = "Recomputation status request",
+                                    value = """
+                                            {
+                                              "status": "approved"
+                                            }
+                                            """
+                            )
+                    )
+            )
+            RecomputationStatusRequestDto request) {
+
+        var result = recomputationService.updateRecomputationStatus(
+                id, recomputationId, request);
+
+        return Response.ok().entity(result).build();
+    }
+
+
+    @Tag(name = "Recomputations")
+    @Operation(
+            summary = "Retrieve recomputation's eligible status list",
+            description = "Retrieves the list of the statuses permitted for recomputations"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Statuses retrieved.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+
+    @GET
+    @Path("/recomputation-statuses")
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<RecomputationStatus> getStatuses() {
+        return Arrays.asList(RecomputationStatus.values());
+    }
+
 
     public static class PageableRecomputationPages extends PageResource<RecomputationResponse> {
 
