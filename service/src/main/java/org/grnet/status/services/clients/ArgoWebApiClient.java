@@ -15,6 +15,9 @@ import org.grnet.status.dtos.profile.metric.MetricProfileResponse;
 import org.grnet.status.dtos.profile.operation.OperationProfileResponse;
 import org.grnet.status.dtos.readiness.WebApiTenantReadiness;
 import org.grnet.status.dtos.recomputations.RecomputationRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationStatusApiResponse;
+import org.grnet.status.dtos.recomputations.RecomputationStatusRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationStatusResponseDto;
 import org.grnet.status.dtos.recomputations.RecomputationUpdateResponse;
 import org.grnet.status.dtos.report.WebApiReportResponse;
 import org.grnet.status.dtos.status.*;
@@ -883,5 +886,15 @@ public interface ArgoWebApiClient {
             @HeaderParam("x-api-key") String apiKey,
             @HeaderParam("x-tenant-id") String tenantId,
             @PathParam("id") String id
+    );
+    @POST
+    @Path("/api/v2/recomputations/{recomputation-id}/status")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    RecomputationStatusApiResponse updateRecomputationStatus(
+            @HeaderParam("x-api-key") String apiKey,
+            @HeaderParam("x-tenant-id") String tenantId,
+            @PathParam("recomputation-id") String recomputationId,
+            RecomputationStatusRequestDto request
     );
 }

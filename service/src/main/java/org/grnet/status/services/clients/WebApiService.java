@@ -16,6 +16,9 @@ import org.grnet.status.dtos.argo.web.api.RecomputationResponse;
 import org.grnet.status.dtos.profile.metric.MetricProfileResponse;
 import org.grnet.status.dtos.readiness.WebApiTenantReadiness;
 import org.grnet.status.dtos.recomputations.RecomputationRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationStatusApiResponse;
+import org.grnet.status.dtos.recomputations.RecomputationStatusRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationStatusResponseDto;
 import org.grnet.status.dtos.recomputations.RecomputationUpdateResponse;
 import org.grnet.status.dtos.report.WebApiReportResponse;
 import org.grnet.status.dtos.status.*;
@@ -1510,7 +1513,7 @@ public class WebApiService {
         try {
             return argoWebApiClient.updateRecomputation(accessToken, tenantId, recomputationId, request);
         } catch (RuntimeException e) {
-            LOG.error("Failed to create recomputation", e);
+            LOG.error("Failed to update recomputation", e);
             throw e;
         }
     }
@@ -1674,7 +1677,23 @@ public class WebApiService {
             );
         }
     }
+    public RecomputationStatusApiResponse updateRecomputationStatus(
+            String tenantId,
+            String recomputationId,
+            RecomputationStatusRequestDto request) {
 
+        try {
+            return argoWebApiClient.updateRecomputationStatus(
+                    accessToken,
+                    tenantId,
+                    recomputationId,
+                    request
+            );
+        } catch (RuntimeException e) {
+            LOG.errorf(e, "Failed to update status of recomputation %s", recomputationId);
+            throw e;
+        }
+    }
 }
 
 
