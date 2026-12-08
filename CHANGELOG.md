@@ -29,7 +29,10 @@ According to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) , the `Unr
 -[#264](https://github.com/ARGOeu/argo-mon-api/pull/264) ARGO-6033 argo-mon-ui exploring api calls needed for a/r filters in the ui
 -[#267](https://github.com/ARGOeu/argo-mon-api/pull/267) ARGO-6051: Initialize default authorization roles, endpoint permissions, and test users in dev mode
 -[#269](https://github.com/ARGOeu/argo-mon-api/pull/269) ARGO-6059: argo-web-api provide threshold and topology info when listing reports
--[#275](https://github.com/ARGOeu/argo-mon-api/pull/275) ARGO-6082 [API]-Implement Recomputation Status Update Endpoint- #275
+-[#275](https://github.com/ARGOeu/argo-mon-api/pull/275) ARGO-6082 [API]-Implement Recomputation Status Update Endpoint
+-[#277](https://github.com/ARGOeu/argo-mon-api/pull/277) ARGO-6090 Add Sorting Support to the Recomputations Endpoint
+
+
 
 ### Fix
 -[#261](https://github.com/ARGOeu/argo-mon-api/pull/261) ARGO-5988 Automate process no start time
