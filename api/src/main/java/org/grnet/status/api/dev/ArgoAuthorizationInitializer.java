@@ -13,6 +13,7 @@ import org.grnet.endpoint.scanner.runtime.dtos.SecuredEndpointAssignment;
 import org.grnet.endpoint.scanner.runtime.dtos.SecuredEndpointPerRoleRequest;
 import org.grnet.endpoint.scanner.runtime.services.ResourceAuthorizationService;
 import org.grnet.endpoint.scanner.runtime.services.RoleEndpointService;
+
 import java.util.List;
 import java.util.Map;
 
@@ -20,8 +21,10 @@ import java.util.Map;
 @IfBuildProfile("dev")
 public class ArgoAuthorizationInitializer {
 
-    @Inject ResourceAuthorizationService resourceAuthorizationService;
-    @Inject RoleEndpointService roleEndpointService;
+    @Inject
+    ResourceAuthorizationService resourceAuthorizationService;
+    @Inject
+    RoleEndpointService roleEndpointService;
 
     void onStart(@Observes StartupEvent event) {
         Log.info("Initializing ARGO Monitoring authorization (dev mode)...");
@@ -284,7 +287,32 @@ public class ArgoAuthorizationInitializer {
                 // PATCH /v1/tenants/{id}/incidents/{incident-id}/activity/{activity-id}
                 endpoint("aacaa72d7eb7f1bfbfa86d8910ae32f21e183cdad7d25471c974afcc74d39b99", Scope.ALL),
                 // GET /v1/tenants/{id}/results/{report-name}/supergroups
-                endpoint("0164b575ed48d959debef2282c2f87735432875b800ba3f6767a6146cdf76b87", null)
+                endpoint("0164b575ed48d959debef2282c2f87735432875b800ba3f6767a6146cdf76b87", null),
+                // POST /v1/tenants/{id}/recomputations
+                endpoint("60e80931817c08076acd19cbdeb2a69516d21cec5a8619229058453633256776", null),
+                // GET /v1/tenants/{id}/results/{report-name}/supergroups
+                endpoint("0164b575ed48d959debef2282c2f87735432875b800ba3f6767a6146cdf76b87", null),
+
+                // POST /v1/tenants/{id}/recomputations
+                endpoint("60e80931817c08076acd19cbdeb2a69516d21cec5a8619229058453633256776", null),
+
+                // GET /v1/tenants/{id}/report/{report-id}/recomputation-elements
+                endpoint("faf65fef65803360851746eccc10241e75d5381b013ac6ff2a4390c5d90b6aeb", null),
+
+                // POST /v1/tenants/{id}/recomputation-issue-reports
+                endpoint("1e27c51aed4fa1aae627b500661f37a535a16a915c3365b816be61e3fc469349", null),
+
+                // GET /v1/tenants/{id}/recomputation-issue-reports/{recomputation-report-id}
+                endpoint("adbed2a1932f837a0b6f6df2dbcbf19c17d2176708e6045cdcc21baf21cea7f8", null),
+
+                // GET /v1/tenants/{id}/recomputation-issue-reports
+                endpoint("915641133ff87a979136477961b947432f97c49d580d8380cffc49f51d9ba527", null),
+
+                // DELETE /v1/tenants/{id}/recomputation-issue-reports/{recomputation-report-id}
+                endpoint("315bb9bdff1747aa9d68bbc6f186b34dd5c7496968603c2f72ec8f84db6cb956", null),
+
+                // PUT /v1/tenants/{id}/recomputation-issue-reports/{recomputation-issue-report-id}
+                endpoint("f1dab783505173c5927dbc3adfb5745945c064489150e9af7734ab3a865beec6", null)
         );
     }
 
