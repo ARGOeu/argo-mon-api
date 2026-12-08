@@ -211,12 +211,12 @@ public class RecomputationService {
 
         var response = definition.getData();
 
-//        var request = recomputationRequestRepository
-//                .findByDefinitionId(response.getId());
-//
-//        response.setRecomputationRequestId(
-//                request != null ? request.getId() : null
-//        );
+        var request = recomputationRequestRepository
+                .findByDefinitionId(response.getId());
+
+        response.setRecomputationRequestId(
+                request != null ? request.getId() : null
+        );
 
         return response;
     }
@@ -750,5 +750,65 @@ public class RecomputationService {
         comment.setUpdatedAt(Instant.now());
 
         return RecomputationRequestMapper.INSTANCE.commentToDTO(comment);
+    }
+    @Transactional
+    public void linkDefinitionWithRequest(
+            String tenantId, String definitionId, String requestId) {
+
+        var request = recomputationRequestRepository
+                .findByIdAndTenantId(requestId, tenantId);
+
+        if (request == null) {
+            throw new NotFoundException("Recomputation request not found");
+        }
+
+        // Verify that the definition exists in the external Web API
+        var definition = webApiService.getRecomputationDefinitionById(
+                tenantId, definitionId
+        );
+
+        if (definition == null || definition.getData() == null) {
+            throw new NotFoundException("Recomputation definition not found");
+        }
+
+        // Check whether the definition is already linked to another request
+        var existingRequest = recomputationRequestRepository
+                .findByDefinitionId(definitionId);
+
+        if (existingRequest != null &&
+                !existingRequest.getId().equals(requestId)) {
+            throw new BadRequestException(
+                    "Recomputation definition is already linked to another request"
+            );
+        }
+
+        request.getRecomputationDefinitionIds().add(definitionId);
+    }
+
+    @Transactional
+    public void unlinkDefinitionFromRequest( String tenantId,  String definitionId,String requestId) {
+
+        var request = recomputationRequestRepository
+                .findByIdAndTenantId(requestId, tenantId);
+
+        if (request == null) {
+            throw new NotFoundException("Recomputation request not found");
+        }
+
+        try {
+            webApiService.getRecomputationDefinitionById(tenantId, definitionId);
+        } catch (NotFoundException e) {
+            throw new NotFoundException(
+                    "Recomputation definition not found in Web API");
+        }
+        boolean removed = request.getRecomputationDefinitionIds()
+                .remove(definitionId);
+
+        if (!removed) {
+            throw new NotFoundException(
+                    "Recomputation definition is not linked to this request");
+        }
+
+        request.setUpdatedAt(Instant.now());
     }
 }

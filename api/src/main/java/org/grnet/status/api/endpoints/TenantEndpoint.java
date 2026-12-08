@@ -67,6 +67,7 @@ import org.grnet.status.dtos.profile.metric.MetricProfileResponse;
 import org.grnet.status.dtos.profile.operation.OperationProfileResponse;
 import org.grnet.status.dtos.project.ProjectResponseDto;
 import org.grnet.status.dtos.readiness.WebApiTenantReadiness;
+import org.grnet.status.dtos.recomputation.definitions.LinkRecomputationDefinitionRequest;
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionElement;
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionRequestDto;
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusRequestDto;
@@ -9140,6 +9141,260 @@ public class TenantEndpoint {
 
     @Tag(name = "Recomputation Requests")
     @Operation(
+            summary = "Delete a specific comment for specific recomputation request",
+            description = "Delete a comment by id for specific recomputation request"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Comment deleted successfully for the specific recomputation request.",
+            content = @Content(schema = @Schema(implementation = InformativeResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @DELETE
+    @Path("/{id}/recomputation/requests/{request-id}/comments/{comment-id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )///
+    public Response deleteComment(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation request to update status.",
+                    required = true,
+                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("request-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestRepository.class,
+                    message = "There is no Recomputation Request with the following id: ")
+            String requestId,
+
+            @Parameter(description = "The ID of the comment.",
+                    required = true,
+                    example = "dd1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("comment-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestCommentRepository.class,
+                    message = "There is no comment with the following id: ")
+            String commentId) {
+
+        recomputationService.deleteComment(id, requestId, commentId);
+
+        var informativeResponse = new InformativeResponse();
+        informativeResponse.code = 200;
+        informativeResponse.message = "Comment has been successfully deleted.";
+
+        return Response.ok().entity(informativeResponse).build();
+    }
+
+    @Tag(name = "Recomputation Definitions")
+    @Operation(
+            summary = "Link a specific recomputation definition with a recomputation request",
+            description = "Link a specific recomputation definition with a recomputation request"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Comment updated successfully for the specific recomputation request.",
+            content = @Content(schema = @Schema(implementation = RecomputationRequestCommentResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @PUT
+    @Path("/{id}/recomputation/definitions/{definition-id}/requests")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )
+
+    public Response linkDefinition(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation request to link.",
+                    required = true,
+                    example = "10debd34-5ff2-4585-8434-e92856bbb47f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("definition-id")
+            @Valid
+            String definitionId,
+            @Valid LinkRecomputationDefinitionRequest dto) {
+
+        recomputationService.linkDefinitionWithRequest(id, definitionId, dto.getRecomputationRequestId());
+        var informativeResponse = new InformativeResponse();
+        informativeResponse.code = 200;
+        informativeResponse.message = String.format(
+                "Recomputation Definition %s has been linked successfully with the Recomputation Request %s",
+                definitionId,
+                dto.getRecomputationRequestId()
+        );
+
+        return Response.ok().entity(informativeResponse).build();
+
+    }
+
+    @Tag(name = "Recomputation Definitions")
+    @Operation(
+            summary = "Unlink a specific recomputation definition with a recomputation request",
+            description = "Unlink a specific recomputation definition with a recomputation request"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Comment updated successfully for the specific recomputation request.",
+            content = @Content(schema = @Schema(implementation = RecomputationRequestCommentResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @DELETE
+    @Path("/{id}/recomputation/definitions/{definition-id}/requests/{request-id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )
+    public Response unlinkDefinitionFromRequest(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation definition to unlink.",
+                    required = true,
+                    example = "10debd34-5ff2-4585-8434-e92856bbb47f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("definition-id")
+            @Valid
+            String definitionId,
+            @Parameter(description = "The ID of the recomputation request to unlink.",
+                    required = true,
+                    example = "ca1ebd34-5ff2-4585-8434-e92856bbb47f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("request-id")
+           @Valid @NotFoundEntity(
+                    repository = RecomputationRequestRepository.class,
+                    message = "There is no Recomputation Request with the following id: ")
+            String requestId) {
+
+        recomputationService.unlinkDefinitionFromRequest(id, definitionId,requestId);
+
+        var informativeResponse = new InformativeResponse();
+        informativeResponse.code = 200;
+        informativeResponse.message = String.format(
+                "Recomputation Definition %s has been unlinked successfully with the Recomputation Request %s",
+                definitionId,
+                requestId
+        );
+
+        return Response.ok().entity(informativeResponse).build();
+
+    }
+
+
+    @Tag(name = "Recomputation Requests")
+    @Operation(
             summary = "Retrieve the list of comments for specific recomputation request",
             description = "Retrieve the list of comments for specific recomputation request"
     )
@@ -9293,93 +9548,6 @@ public class TenantEndpoint {
 
     @Tag(name = "Recomputation Requests")
     @Operation(
-            summary = "Delete a specific comment for specific recomputation request",
-            description = "Delete a comment by id for specific recomputation request"
-    )
-    @APIResponse(
-            responseCode = "200",
-            description = "Comment deleted successfully for the specific recomputation request.",
-            content = @Content(schema = @Schema(implementation = InformativeResponse.class))
-    )
-
-    @APIResponse(
-            responseCode = "401",
-            description = "User has not been authenticated.",
-            content = @Content(schema = @Schema(
-                    type = SchemaType.OBJECT,
-                    implementation = InformativeResponse.class))
-    )
-    @APIResponse(
-            responseCode = "404",
-            description = "Page not found.",
-            content = @Content(schema = @Schema(
-                    type = SchemaType.OBJECT,
-                    implementation = InformativeResponse.class))
-    )
-    @APIResponse(
-            responseCode = "500",
-            description = "Internal Server Error.",
-            content = @Content(schema = @Schema(
-                    type = SchemaType.OBJECT,
-                    implementation = InformativeResponse.class))
-    )
-    @DELETE
-    @Path("/{id}/recomputation/requests/{request-id}/comments/{comment-id}")
-    @Consumes(MediaType.APPLICATION_JSON)
-    @Produces(MediaType.APPLICATION_JSON)
-    @SecuredEndpoint(
-            params = {
-                    @ParamRef(
-                            param = "id",
-                            type = ParamType.PATH,
-                            referTo = TenantResource.class
-                    )
-            }
-    )
-    public Response deleteComment(
-            @Parameter(description = "The ID of the tenant to retrieve.",
-                    required = true,
-                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
-                    schema = @Schema(type = SchemaType.STRING))
-            @PathParam("id")
-            @Valid
-            @NotFoundEntity(
-                    repository = TenantRepository.class,
-                    message = "There is no Tenant with the following id: ")
-            String id,
-            @Parameter(description = "The ID of the recomputation request to update status.",
-                    required = true,
-                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
-                    schema = @Schema(type = SchemaType.STRING))
-            @PathParam("request-id")
-            @Valid
-            @NotFoundEntity(
-                    repository = RecomputationRequestRepository.class,
-                    message = "There is no Recomputation Request with the following id: ")
-            String requestId,
-
-            @Parameter(description = "The ID of the comment.",
-                    required = true,
-                    example = "dd1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
-                    schema = @Schema(type = SchemaType.STRING))
-            @PathParam("comment-id")
-            @Valid
-            @NotFoundEntity(
-                    repository = RecomputationRequestCommentRepository.class,
-                    message = "There is no comment with the following id: ")
-            String commentId) {
-
-        recomputationService.deleteComment(id, requestId, commentId);
-
-        var informativeResponse = new InformativeResponse();
-        informativeResponse.code = 200;
-        informativeResponse.message = "Comment has been successfully deleted.";
-
-        return Response.ok().entity(informativeResponse).build();
-    }
-
-    @Tag(name = "Recomputation Requests")
-    @Operation(
             summary = "Update a specific comment for specific recomputation request",
             description = "Update a comment by id for specific recomputation request"
     )
@@ -9422,7 +9590,7 @@ public class TenantEndpoint {
                             referTo = TenantResource.class
                     )
             }
-    )
+    )////
     public Response updateComment(
 
             @Parameter(description = "The ID of the tenant to retrieve.",

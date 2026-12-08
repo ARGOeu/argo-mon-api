@@ -110,19 +110,19 @@ public class RecomputationRequestRepository implements Repository<RecomputationR
 
         return pageable;
     }
-//
-//    public RecomputationRequest findByDefinitionId(String definitionId) {
-//        return getEntityManager()
-//                .createQuery("""
-//                SELECT r
-//                FROM RecomputationRequest r
-//                JOIN r.recomputationDefinitionIds d
-//                WHERE d = :definitionId
-//                """, RecomputationRequest.class)
-//                .setParameter("definitionId", definitionId)
-//                .getResultStream()
-//                .findFirst()
-//                .orElse(null);
-//    }
+
+    public RecomputationRequest findByDefinitionId(String definitionId) {
+        return getEntityManager()
+                .createQuery("""
+                SELECT r
+                FROM RecomputationRequest r
+                JOIN r.recomputationDefinitionIds d
+                WHERE d = :definitionId
+                """, RecomputationRequest.class)
+                .setParameter("definitionId", definitionId)
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
+    }
 }
 
