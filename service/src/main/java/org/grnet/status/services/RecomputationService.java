@@ -30,6 +30,7 @@ import org.jboss.logging.Logger;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -92,6 +93,7 @@ public class RecomputationService {
 
         return webApiService.updateRecomputation(tenant.id, recomputationId, request);
     }
+
     @Transactional
     public PageResource<RecomputationResponse> getRecomputations(
             String tenantId,
@@ -99,6 +101,8 @@ public class RecomputationService {
             String reportId,
             int page,
             int size,
+            String sort,
+            String order,
             UriInfo uriInfo) {
 
         var tenant = tenantRepository.findById(tenantId);
@@ -114,7 +118,22 @@ public class RecomputationService {
                 tenant.id, date, reportName);
 
         var data = recomputations.getData();
+        Comparator<RecomputationResponse> comparator = switch (sort) {
+            case "timestamp" -> Comparator.comparing(
+                    RecomputationResponse::getTimestamp,
+                    Comparator.nullsLast(Comparator.naturalOrder()));
 
+            case "start_time" -> Comparator.comparing(
+                    RecomputationResponse::getStartTime,
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+
+            default -> throw new BadRequestException("Unsupported sort field: " + sort);
+        };
+        if ("DESC".equalsIgnoreCase(order)) {
+            comparator = comparator.reversed();
+        }
+
+        data.sort(comparator);
         int totalElements = data.size();
         int totalPages = (int) Math.ceil((double) totalElements / size);
 

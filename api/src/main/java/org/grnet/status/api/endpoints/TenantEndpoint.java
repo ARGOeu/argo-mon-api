@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -8102,9 +8103,37 @@ public class TenantEndpoint {
                     description = "The page size.")
             @DefaultValue("10") @Min(value = 1, message = "Page size must be between 1 and 100.")
             @Max(value = 100, message = "Page size must be between 1 and 100.") @QueryParam("size") int size,
-            @Context UriInfo uriInfo) {
+            @Parameter(name = "sort", in = QUERY,
+                    schema = @Schema(type = SchemaType.STRING, defaultValue = "timestamp"),
+                    examples = {
+                            @ExampleObject(name = "Timestamp", value = "timestamp"),
+                            @ExampleObject(name = "Start Time", value = "start_time")
+                    },
+                    description = "The field by which the recomputations should be sorted.")
+            @DefaultValue("timestamp") @QueryParam("sort") String sort,
 
-        var recomputations = recomputationService.getRecomputations(id, date, reportId, page - 1, size, uriInfo);
+            @Parameter(name = "order", in = QUERY,
+                    schema = @Schema(type = SchemaType.STRING, defaultValue = "DESC"),
+                    examples = {
+                            @ExampleObject(name = "Ascending", value = "ASC"),
+                            @ExampleObject(name = "Descending", value = "DESC")
+                    },
+                    description = "The order in which the sorted results should be returned.")
+            @DefaultValue("DESC") @QueryParam("order") String order,
+            @Context UriInfo uriInfo) {
+        var orderValues = List.of("ASC", "DESC");
+        var sortValues = List.of("timestamp","start_time");
+
+        if (!orderValues.contains(order.toUpperCase())) {
+            throw new BadRequestException(
+                    "The available values of order parameter are: " + orderValues);
+        }
+
+        if (!sortValues.contains(sort)) {
+            throw new BadRequestException(
+                    "The available values of sort parameter are: " + sortValues);
+        }
+        var recomputations = recomputationService.getRecomputations(id, date, reportId, page - 1, size,sort, order, uriInfo);
 
         return Response.ok().entity(recomputations).build();
     }
