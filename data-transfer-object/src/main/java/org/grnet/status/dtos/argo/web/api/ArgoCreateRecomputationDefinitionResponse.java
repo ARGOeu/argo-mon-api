@@ -7,6 +7,6 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class ArgoCreateRecomputationResponse {
-    private ArgoCreateRecomputation data;
+public class ArgoCreateRecomputationDefinitionResponse {
+    private ArgoCreateRecomputationDefinition data;
 }

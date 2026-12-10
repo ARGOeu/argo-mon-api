@@ -21,7 +21,7 @@ import java.util.List;
 @NoArgsConstructor
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class RecomputationRequestDto {
+public class RecomputationDefinitionRequestDto {
 
     @Schema(
             type = SchemaType.STRING,
