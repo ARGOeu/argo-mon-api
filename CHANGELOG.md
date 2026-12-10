@@ -33,6 +33,7 @@ According to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) , the `Unr
 -[#277](https://github.com/ARGOeu/argo-mon-api/pull/277) ARGO-6090 Add Sorting Support to the Recomputations Endpoint
 -[#277](https://github.com/ARGOeu/argo-mon-api/pull/277) ARGO-6090 Add Sorting Support to the Recomputations Endpoint
 -[#279](https://github.com/ARGOeu/argo-mon-api/pull/279) ARGO-6098 Rename Recomputation to recomputationDefinition
+-[#280](https://github.com/ARGOeu/argo-mon-api/pull/280) ARGO-6100 Implement endpoint to update Recomputation Request status
 
 
 ### Fix
