@@ -5,7 +5,7 @@ import lombok.Setter;
 import org.grnet.status.dtos.Status;
 @Getter
 @Setter
-public class RecomputationUpdateResponse {
+public class RecomputationDefinitionUpdateResponse {
 
     private Status status;
 }
