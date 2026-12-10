@@ -9,10 +9,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
+public class ArgoRecomputationDefinitionResponse {
 
-public class ArgoRecomputationDefinitionResponse<T> {
-
-   // private ArgoWebApiStatusDto status;
-
-    private T data;
+    private RecomputationDefinitionResponse data;
 }

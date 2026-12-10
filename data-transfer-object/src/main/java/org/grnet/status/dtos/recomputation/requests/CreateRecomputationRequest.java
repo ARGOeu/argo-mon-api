@@ -21,11 +21,11 @@ import java.util.List;
 @Setter
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Schema(description = "Request to submit a recomputation issue report")
+@Schema(description = "Request to submit a recomputation request")
 public class CreateRecomputationRequest {
 
         @Schema(
-                description = "Description of the recomputation issue",
+                description = "Description of the recomputation request",
                 example = "The recomputation for the ENES report is missing results for several endpoints."
         )
         @NotBlank(message="Description must be defined")

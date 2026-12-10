@@ -7,24 +7,26 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.UriInfo;
 import org.grnet.status.dtos.argo.web.api.ArgoCreateRecomputationDefinitionResponse;
-import org.grnet.status.dtos.argo.web.api.ArgoRecomputationDefinitionResponse;
 import org.grnet.status.dtos.argo.web.api.RecomputationDefinitionResponse;
 import org.grnet.status.dtos.pagination.PageLink;
 import org.grnet.status.dtos.pagination.PageResource;
 import org.grnet.status.dtos.profile.metric.ServiceMetrics;
 import org.grnet.status.dtos.recomputation.definitions.AppliedStatusChangeDto;
 import org.grnet.status.dtos.recomputation.definitions.ExcludeMetricDto;
+import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequest;
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionElement;
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionRequestDto;
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusRequestDto;
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusResponseDto;
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionUpdateResponse;
-import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequest;
 import org.grnet.status.dtos.recomputation.requests.RecomputationRequestAffectedItemsDto;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestCommentResponse;
 import org.grnet.status.dtos.recomputation.requests.RecomputationRequestStatusResponse;
 import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequest;
 import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequestStatus;
 import org.grnet.status.entities.RecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequestComment;
+import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequestComment;
 import org.grnet.status.entities.RecomputationRequestReportActivity;
 import org.grnet.status.enums.ArgoItemStatusEnum;
 import org.grnet.status.dtos.recomputation.requests.RecomputationRequestResponse;
@@ -33,6 +35,7 @@ import org.grnet.status.dtos.report.WebApiReportResponse;
 import org.grnet.status.dtos.topology.EndpointTopologyDto;
 import org.grnet.status.enums.RecomputationRequestStatus;
 import org.grnet.status.mappers.RecomputationRequestMapper;
+import org.grnet.status.repositories.RecomputationRequestCommentRepository;
 import org.grnet.status.repositories.RecomputationRequestRepository;
 import org.grnet.status.repositories.TenantRepository;
 import org.grnet.status.services.clients.WebApiService;
@@ -71,6 +74,10 @@ public class RecomputationService {
     ReportService reportService;
     @Inject
     RecomputationRequestRepository recomputationRequestRepository;
+
+    @Inject
+    RecomputationRequestCommentRepository recomputationRequestCommentRepository;
+
     private static final DateTimeFormatter DATE_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -191,13 +198,27 @@ public class RecomputationService {
 
         return pageResource;
     }
-
     @Transactional
-    public ArgoRecomputationDefinitionResponse getRecomputationDefinitionById(String tenantId, String recomputationId) {
+    public RecomputationDefinitionResponse getRecomputationDefinitionById(
+            String tenantId,
+            String recomputationId) {
 
         var tenant = tenantRepository.findById(tenantId);
 
-        return webApiService.getRecomputationDefinitionById(tenant.id, recomputationId);
+        var definition = webApiService.getRecomputationDefinitionById(
+                tenant.id, recomputationId
+        );
+
+        var response = definition.getData();
+
+//        var request = recomputationRequestRepository
+//                .findByDefinitionId(response.getId());
+//
+//        response.setRecomputationRequestId(
+//                request != null ? request.getId() : null
+//        );
+
+        return response;
     }
 
     @Transactional
@@ -390,8 +411,7 @@ public class RecomputationService {
         // Record the initial status
         RecomputationRequestReportActivity activity =
                 new RecomputationRequestReportActivity();
-
-        activity.setRecomputationReport(issueReport);
+        activity.setRecomputationRequest(issueReport);
         activity.setNewStatus(RecomputationRequestStatus.SUBMITTED);
         activity.setChangedBy(createdBy);
         activity.setCreatedAt(now);
@@ -653,7 +673,7 @@ public class RecomputationService {
         RecomputationRequestReportActivity activity =
                 new RecomputationRequestReportActivity();
 
-        activity.setRecomputationReport(request);
+        activity.setRecomputationRequest(request);
         activity.setPreviousStatus(previousStatus);
         activity.setNewStatus(newStatus);
         activity.setChangedBy(changedBy);
@@ -667,5 +687,68 @@ public class RecomputationService {
         request.getActivities().add(activity);
 
         return RecomputationRequestMapper.INSTANCE.entityToStatusResponse(request);
+    }
+
+    @Transactional
+    public RecomputationRequestCommentResponse addComment(
+            String tenantId, String requestId,
+            CreateRecomputationRequestComment dto, String userId) {
+
+        var request = recomputationRequestRepository.findByIdAndTenantId(requestId, tenantId);
+        if (request == null) {
+            throw new NotFoundException("Recomputation request not found");
+        }
+
+        var comment = RecomputationRequestMapper.INSTANCE.requestToEntity(dto);
+        comment.setRecomputationRequest(request);
+        comment.setCreatedBy(userId);
+        comment.setCreatedAt(Instant.now());
+
+        recomputationRequestCommentRepository.persist(comment);
+
+        request.getComments().add(comment);
+
+        return RecomputationRequestMapper.INSTANCE.commentToDTO(comment);
+    }
+
+    @Transactional
+    public List<RecomputationRequestCommentResponse> getComments(String tenantId, String requestId) {
+
+        var request = recomputationRequestRepository.findByIdAndTenantId(requestId, tenantId);
+        if (request == null) throw new NotFoundException("Recomputation request not found");
+
+        return RecomputationRequestMapper.INSTANCE.commentsToDTO(request.getComments());
+    }
+    @Transactional
+    public RecomputationRequestCommentResponse getComment(
+            String tenantId, String requestId, String commentId) {
+
+        var comment = recomputationRequestCommentRepository.findComment(tenantId, requestId, commentId);
+        if (comment == null) throw new NotFoundException("Comment not found");
+
+        return RecomputationRequestMapper.INSTANCE.commentToDTO(comment);
+    }
+
+    @Transactional
+    public void deleteComment(String tenantId, String requestId, String commentId) {
+
+        var comment = recomputationRequestCommentRepository.findComment(tenantId, requestId, commentId);
+        if (comment == null) throw new NotFoundException("Comment not found");
+
+        comment.getRecomputationRequest().getComments().remove(comment);
+    }
+    @Transactional
+    public RecomputationRequestCommentResponse updateComment(
+            String tenantId, String requestId, String commentId,
+            UpdateRecomputationRequestComment dto, String userId) {
+
+        var comment = recomputationRequestCommentRepository.findComment(tenantId, requestId, commentId);
+        if (comment == null) throw new NotFoundException("Comment not found");
+
+        RecomputationRequestMapper.INSTANCE.updateCommentEntity(dto, comment);
+        comment.setUpdatedBy(userId);
+        comment.setUpdatedAt(Instant.now());
+
+        return RecomputationRequestMapper.INSTANCE.commentToDTO(comment);
     }
 }

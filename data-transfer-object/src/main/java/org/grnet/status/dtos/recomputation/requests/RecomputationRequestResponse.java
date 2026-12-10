@@ -11,6 +11,7 @@ import org.grnet.status.enums.RecomputationRequestStatus;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -103,11 +104,11 @@ public class RecomputationRequestResponse {
 
     @Schema(
             type = SchemaType.ARRAY,
-            implementation = RecomputationRequestComment.class,
+            implementation = RecomputationRequestCommentResponse.class,
             description = "Comments associated with the issue report"
     )
     @JsonProperty("comments")
-    public List<RecomputationRequestComment> comments;
+    public List<RecomputationRequestCommentResponse> comments;
 
     @Schema(
             type = SchemaType.ARRAY,
@@ -152,4 +153,12 @@ public class RecomputationRequestResponse {
     @JsonProperty("updated_at")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public Instant updatedAt;
+
+    @Schema(
+            type = SchemaType.ARRAY,
+            implementation = String.class,
+            description = "IDs of recomputation definitions linked to this request"
+    )
+    @JsonProperty("recomputation_definition_ids")
+    public Set<String> recomputationDefinitionIds;
 }

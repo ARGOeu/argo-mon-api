@@ -22,8 +22,7 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Request to update an existing recomputation issue report")
 public class UpdateRecomputationRequest {
-
-    @NotBlank(message = "Requester's name must be defined")
+ @NotBlank(message = "Requester's name must be defined")
     @Schema(
             description = "Name of the person submitting the update",
             example = "John Doe"

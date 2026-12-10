@@ -20,7 +20,7 @@ public class RecomputationRequestComment {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "recomputation_request_id", nullable = false)
-    private RecomputationRequest recomputationReport;
+    private RecomputationRequest recomputationRequest;
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String comment;
@@ -30,4 +30,10 @@ public class RecomputationRequestComment {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    @Column(name = "updated_by")
+    private String updatedBy;
+
+    @Column(name = "updated_at")
+    private Instant updatedAt;
 }
