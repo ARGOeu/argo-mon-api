@@ -1,5 +1,5 @@
 
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.recomputation.requests;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -13,30 +13,25 @@ import java.time.Instant;
 
 @Getter
 @Setter
-@Schema(description = "Activity record describing a status change in a recomputation issue report")
+@Schema(description = "Status change activity of a recomputation issue report")
 public class RecomputationRequestActivityDto {
 
     @Schema(
-            type = SchemaType.STRING,
-            description = "Previous status of the issue report. Null for the initial activity.",
+            description = "Previous status before the change",
             example = "SUBMITTED"
     )
     @JsonProperty("previous_status")
-
-    @JsonInclude(JsonInclude.Include.NON_NULL)
     public RecomputationRequestStatus previousStatus;
 
     @Schema(
-            type = SchemaType.STRING,
-            description = "New status of the issue report",
+            description = "New status after the change",
             example = "APPROVED"
     )
     @JsonProperty("new_status")
     public RecomputationRequestStatus newStatus;
 
     @Schema(
-            type = SchemaType.STRING,
-            description = "Username or email of the person who changed the status",
+            description = "Username or email address of the person who changed the status",
             example = "admin@example.com"
     )
     @JsonProperty("changed_by")
@@ -45,9 +40,17 @@ public class RecomputationRequestActivityDto {
     @Schema(
             type = SchemaType.STRING,
             implementation = Instant.class,
-            description = "Timestamp when the status change occurred",
-            example = "2026-12-10T10:30:00Z"
+            description = "Timestamp when the status was changed",
+            example = "2026-12-10T11:30:00Z"
     )
     @JsonProperty("created_at")
     public Instant createdAt;
+
+    @Schema(
+            description = "Optional description explaining the status change",
+            example = "The issue was reviewed and approved for recomputation."
+    )
+    @JsonProperty("status_description")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String statusDescription;
 }

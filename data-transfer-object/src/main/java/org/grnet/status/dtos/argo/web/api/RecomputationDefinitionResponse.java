@@ -8,9 +8,9 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.grnet.status.dtos.recomputations.CustomInstantDeserializer;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionHistoryDto;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionRequestDto;
+import org.grnet.status.dtos.recomputation.definitions.CustomInstantDeserializer;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionHistoryDto;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionRequestDto;
 
 import java.time.Instant;
 import java.util.List;

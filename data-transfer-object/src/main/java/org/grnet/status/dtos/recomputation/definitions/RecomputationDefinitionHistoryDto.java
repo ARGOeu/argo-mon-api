@@ -1,9 +1,8 @@
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.recomputation.definitions;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -14,15 +13,12 @@ import java.time.Instant;
 @Setter
 @NoArgsConstructor
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-public class ExcludeMonitoringSourceDto {
+@JsonIgnoreProperties(ignoreUnknown = true)
 
-    @NotBlank
-    private String host;
+public class RecomputationDefinitionHistoryDto {
 
-    @NotNull
-    private Instant startTime;
+    private String status;
 
-    @NotNull
-    private Instant endTime;
+    private Instant timestamp;
 }
 

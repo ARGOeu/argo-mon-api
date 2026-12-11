@@ -12,21 +12,23 @@ import org.grnet.status.dtos.argo.web.api.RecomputationDefinitionResponse;
 import org.grnet.status.dtos.pagination.PageLink;
 import org.grnet.status.dtos.pagination.PageResource;
 import org.grnet.status.dtos.profile.metric.ServiceMetrics;
-import org.grnet.status.dtos.recomputations.AppliedStatusChangeDto;
-import org.grnet.status.dtos.recomputations.CreateRecomputationRequest;
-import org.grnet.status.dtos.recomputations.ExcludeMetricDto;
+import org.grnet.status.dtos.recomputation.definitions.AppliedStatusChangeDto;
+import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.definitions.ExcludeMetricDto;
 
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionElement;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusResponseDto;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionUpdateResponse;
-import org.grnet.status.dtos.recomputations.RecomputationRequestAffectedItemsDto;
-import org.grnet.status.dtos.recomputations.UpdateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionElement;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionRequestDto;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusRequestDto;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusResponseDto;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionUpdateResponse;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestAffectedItemsDto;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestStatusResponse;
+import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequestStatus;
 import org.grnet.status.entities.RecomputationRequest;
 import org.grnet.status.entities.RecomputationRequestReportActivity;
 import org.grnet.status.enums.ArgoItemStatusEnum;
-import org.grnet.status.dtos.recomputations.RecomputationRequestResponse;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestResponse;
 import org.grnet.status.dtos.report.FullReportResponseDto;
 import org.grnet.status.dtos.report.WebApiReportResponse;
 import org.grnet.status.dtos.topology.EndpointTopologyDto;
@@ -618,6 +620,53 @@ public class RecomputationService {
         LOG.info("Fetching reports from ARGO Web API...");
 
         return webApiService.retrieveReportsWebApi(tenantId, publicReports, Boolean.FALSE.equals(publicReports), nodeReports);
+    }
+    @Transactional
+    public RecomputationRequestStatusResponse updateStatus(
+            String tenantId,
+            String requestId,
+            UpdateRecomputationRequestStatus updateRequest,
+            String changedBy) {
+
+        RecomputationRequest request = recomputationRequestRepository
+                .find("id = ?1 and tenantId = ?2", requestId, tenantId)
+                .firstResultOptional()
+                .orElseThrow(() -> new NotFoundException(
+                        "Recomputation request not found"
+                ));
+
+        RecomputationRequestStatus previousStatus = request.getStatus();
+        RecomputationRequestStatus newStatus = updateRequest.status();
+
+        if (previousStatus == newStatus) {
+            throw new BadRequestException(
+                    "Recomputation request already has this status"
+            );
+        }
+
+        Instant now = Instant.now();
+
+        request.setStatus(newStatus);
+        request.setUpdatedBy(changedBy);
+        request.setUpdatedAt(now);
+
+        RecomputationRequestReportActivity activity =
+                new RecomputationRequestReportActivity();
+
+        activity.setRecomputationReport(request);
+        activity.setPreviousStatus(previousStatus);
+        activity.setNewStatus(newStatus);
+        activity.setChangedBy(changedBy);
+        activity.setCreatedAt(now);
+        activity.setStatusDescription(
+                updateRequest.comment() == null || updateRequest.comment().isBlank()
+                        ? null
+                        : updateRequest.comment().trim()
+        );
+
+        request.getActivities().add(activity);
+
+        return RecomputationRequestMapper.INSTANCE.entityToStatusResponse(request);
     }
 
 }

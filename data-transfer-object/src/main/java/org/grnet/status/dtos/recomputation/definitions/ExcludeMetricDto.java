@@ -1,4 +1,4 @@
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.recomputation.definitions;
 
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;

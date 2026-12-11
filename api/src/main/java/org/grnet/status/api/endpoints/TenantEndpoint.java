@@ -67,12 +67,13 @@ import org.grnet.status.dtos.profile.metric.MetricProfileResponse;
 import org.grnet.status.dtos.profile.operation.OperationProfileResponse;
 import org.grnet.status.dtos.project.ProjectResponseDto;
 import org.grnet.status.dtos.readiness.WebApiTenantReadiness;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionElement;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusRequestDto;
-import org.grnet.status.dtos.recomputations.CreateRecomputationRequest;
-import org.grnet.status.dtos.recomputations.RecomputationRequestResponse;
-import org.grnet.status.dtos.recomputations.UpdateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionElement;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionRequestDto;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusRequestDto;
+import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestResponse;
+import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequestStatus;
 import org.grnet.status.dtos.report.FullReportResponseDto;
 import org.grnet.status.dtos.report.PartialReportResponseDto;
 import org.grnet.status.dtos.status.StatusGroupResponseDto;
@@ -118,6 +119,7 @@ import org.grnet.status.enums.resources.TenantResource;
 import org.grnet.status.repositories.DowntimeRepository;
 import org.grnet.status.repositories.IncidentActivityRepository;
 import org.grnet.status.repositories.IncidentRepository;
+import org.grnet.status.repositories.RecomputationRequestRepository;
 import org.grnet.status.repositories.StatusPageRepository;
 import org.grnet.status.repositories.TenantInvitationRepository;
 import org.grnet.status.repositories.TenantRepository;
@@ -8996,5 +8998,75 @@ public class TenantEndpoint {
 
         var response = recomputationService.updateRecomputationRequest(id, recomputationRequestId, request, utility.getUserUniqueIdentifier());
         return Response.ok(response).build();
+    }
+    @Tag(name = "Recomputation Requests")
+    @Operation(
+            summary = "Update  recomputation request by id",
+            description = "Update specific recomputation request"
+    )
+    @APIResponse(
+            responseCode = "201",
+            description = "Recomputation Request Updated successfully.",
+            content = @Content(schema = @Schema(implementation = RecomputationRequestResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+
+    @PATCH
+    @Path("/{id}/recomputation-requests/{recomputation-request-id}/status")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint
+    public Response updateRecomputationRequestStatus(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation request to update status.",
+                    required = true,
+                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("recomputation-request-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestRepository.class,
+                    message = "There is no Recomputation Request with the following id: ")
+            String requestId,
+            @Valid UpdateRecomputationRequestStatus updateRequest) {
+
+        return Response.ok(
+                recomputationService.updateStatus(
+                        id,
+                        requestId,
+                        updateRequest,
+                        utility.getUserUniqueIdentifier()
+                )
+        ).build();
     }
 }

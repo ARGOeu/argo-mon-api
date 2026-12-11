@@ -1,4 +1,4 @@
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.recomputation.definitions;
 public class RecomputationDefinitionStatusApiResponse {
 
     private RecomputationDefinitionStatusResponseDto status;

@@ -1,5 +1,5 @@
 
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.recomputation.requests;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;

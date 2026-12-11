@@ -1,4 +1,4 @@
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.recomputation.requests;
 
 import org.grnet.status.enums.RecomputationRequestStatus;
 

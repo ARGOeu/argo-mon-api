@@ -1,11 +1,12 @@
 package org.grnet.status.mappers;
 
-import org.grnet.status.dtos.recomputations.CreateRecomputationRequest;
-import org.grnet.status.dtos.recomputations.RecomputationRequestAffectedItemsDto;
-import org.grnet.status.dtos.recomputations.RecomputationRequestComment;
-import org.grnet.status.dtos.recomputations.RecomputationRequestResponse;
-import org.grnet.status.dtos.recomputations.RecomputationRequestActivityDto;
-import org.grnet.status.dtos.recomputations.UpdateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestAffectedItemsDto;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestComment;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestResponse;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestActivityDto;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestStatusResponse;
+import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequest;
 import org.grnet.status.entities.RecomputationRequest;
 import org.grnet.status.entities.RecomputationRequestReportActivity;
 import org.grnet.status.entities.RecomputationRequestAffectedItems;
@@ -58,10 +59,11 @@ public interface RecomputationRequestMapper {
             RecomputationRequest entity
     );
 
+    @Mapping(target = "statusDescription", source = "statusDescription")
     RecomputationRequestActivityDto activityToDTO(
             RecomputationRequestReportActivity entity
-    );
-    @Mapping(target = "id", ignore = true)
+    );    @Mapping(target = "id", ignore = true)
+
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
@@ -73,4 +75,9 @@ public interface RecomputationRequestMapper {
     void updateEntity(
             UpdateRecomputationRequest request,
             @MappingTarget RecomputationRequest entity);
+
+    @Mapping(target = "requestId", source = "id")
+    RecomputationRequestStatusResponse entityToStatusResponse(
+            RecomputationRequest entity
+    );
 }

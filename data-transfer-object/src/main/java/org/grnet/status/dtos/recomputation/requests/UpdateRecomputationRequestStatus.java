@@ -1,4 +1,4 @@
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.recomputation.requests;
 
 import jakarta.validation.constraints.NotNull;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -9,15 +9,15 @@ public record UpdateRecomputationRequestStatus(
 
         @NotNull
         @Schema(
-                description = "New status of the recomputation issue report",
-                example = "SUBMITTED",
+                description = "New status of the recomputation request",
+                example = "APPROVED",
                 required = true
         )
         RecomputationRequestStatus status,
 
         @Schema(
                 description = "Optional comment explaining the status change",
-                example = "The issue is being investigated."
+                example = "The request is being investigated."
         )
         String comment
 ) {}
