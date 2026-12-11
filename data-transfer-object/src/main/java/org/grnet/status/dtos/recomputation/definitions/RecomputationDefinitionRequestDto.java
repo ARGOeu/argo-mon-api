@@ -1,4 +1,4 @@
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.recomputation.definitions;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
@@ -21,7 +21,7 @@ import java.util.List;
 @NoArgsConstructor
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class RecomputationRequestDto {
+public class RecomputationDefinitionRequestDto {
 
     @Schema(
             type = SchemaType.STRING,

@@ -1,24 +1,25 @@
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.recomputation.definitions;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-@JsonIgnoreProperties(ignoreUnknown = true)
+public class ExcludeMetricDto {
 
-public class RecomputationHistoryDto {
+    @NotBlank
+    private String metric;
 
-    private String status;
+    private String hostname;
 
-    private Instant timestamp;
+    private String service;
+
+    private String group;
 }
 

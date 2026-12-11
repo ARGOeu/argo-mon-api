@@ -6,7 +6,18 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -26,11 +37,8 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.grnet.endpoint.scanner.runtime.SecuredEndpoint;
 import org.grnet.endpoint.scanner.runtime.clients.groupmanagement.response.GroupUserResponse;
 import org.grnet.endpoint.scanner.runtime.clients.groupmanagement.response.PartialGroup;
-import org.grnet.endpoint.scanner.runtime.services.RoleEndpointService;
 import org.grnet.status.constraints.NotFoundEntity;
 import org.grnet.status.dtos.InformativeResponse;
-import org.grnet.status.dtos.downtime.DowntimeRequest;
-import org.grnet.status.dtos.downtime.DowntimeResponse;
 import org.grnet.status.dtos.metadata.RoleAssignmentMetadataResponseDto;
 import org.grnet.status.dtos.metadata.RoleMetadataResponseDto;
 import org.grnet.status.dtos.pagination.PageResource;
@@ -50,15 +58,24 @@ import org.grnet.status.dtos.tenant.status.TenantStatusDto;
 import org.grnet.status.dtos.tenant.status.TenantStatusFullResponse;
 import org.grnet.status.dtos.tenantproject.TenantProjectDto;
 import org.grnet.status.dtos.tenantproject.TenantProjectRequestDto;
+import org.grnet.status.enums.RecomputationDefinitionStatus;
 import org.grnet.status.enums.TenantGroupStatus;
-import org.grnet.status.repositories.DowntimeRepository;
 import org.grnet.status.repositories.ProjectRepository;
 import org.grnet.status.repositories.SettingRepository;
 import org.grnet.status.repositories.TenantRepository;
-import org.grnet.status.services.*;
+import org.grnet.status.services.ContactService;
+import org.grnet.status.services.DowntimeService;
+import org.grnet.status.services.GroupManagementService;
+import org.grnet.status.services.ProjectService;
+import org.grnet.status.services.RoleMetadataService;
+import org.grnet.status.services.SettingService;
+import org.grnet.status.services.TenantInvitationService;
+import org.grnet.status.services.TenantProjectService;
+import org.grnet.status.services.TenantService;
 import org.grnet.status.util.Utility;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -1554,5 +1571,46 @@ public class AdminEndpoint {
 
         return Response.ok(response).build();
     }
+    @Tag(name = "Admin")
+    @Operation(
+            summary = "Retrieve recomputation definitions' eligible status list",
+            description = "Retrieves the list of the statuses permitted for recomputation definitions"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Statuses retrieved.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
 
+    @GET
+    @Path("/recomputation-definitions/statuses")
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint
+    @SecurityRequirement(name = "Authentication")
+    public List<RecomputationDefinitionStatus> getStatuses() {
+        return Arrays.asList(RecomputationDefinitionStatus.values());
+    }
 }

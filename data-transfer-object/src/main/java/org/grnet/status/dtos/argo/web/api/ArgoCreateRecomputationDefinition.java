@@ -10,7 +10,9 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-public class RecomputationLinksDto {
+public class ArgoCreateRecomputationDefinition {
 
-    private String self;
+    private String id;
+
+    private RecomputationDefinitionLinksDto links;
 }

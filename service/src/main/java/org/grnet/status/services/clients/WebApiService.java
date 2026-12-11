@@ -10,16 +10,15 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.grnet.status.dtos.Status;
 import org.grnet.status.dtos.argo.ArgoWebApiErrorResponse;
-import org.grnet.status.dtos.argo.web.api.ArgoCreateRecomputationResponse;
-import org.grnet.status.dtos.argo.web.api.ArgoRecomputationResponse;
-import org.grnet.status.dtos.argo.web.api.RecomputationResponse;
+import org.grnet.status.dtos.argo.web.api.ArgoCreateRecomputationDefinitionResponse;
+import org.grnet.status.dtos.argo.web.api.ArgoRecomputationDefinitionResponse;
+import org.grnet.status.dtos.argo.web.api.RecomputationDefinitionResponse;
 import org.grnet.status.dtos.profile.metric.MetricProfileResponse;
 import org.grnet.status.dtos.readiness.WebApiTenantReadiness;
-import org.grnet.status.dtos.recomputations.RecomputationRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationStatusApiResponse;
-import org.grnet.status.dtos.recomputations.RecomputationStatusRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationStatusResponseDto;
-import org.grnet.status.dtos.recomputations.RecomputationUpdateResponse;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionRequestDto;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusApiResponse;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusRequestDto;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionUpdateResponse;
 import org.grnet.status.dtos.report.WebApiReportResponse;
 import org.grnet.status.dtos.status.*;
 import org.grnet.status.dtos.tenant.node.*;
@@ -1492,36 +1491,36 @@ public class WebApiService {
         }
     }
 
-    public ArgoCreateRecomputationResponse createRecomputation(String tenantId,
-                                                               RecomputationRequestDto request) {
+    public ArgoCreateRecomputationDefinitionResponse createRecomputationDefinition(String tenantId,
+                                                                         RecomputationDefinitionRequestDto request) {
 
         try {
-            return argoWebApiClient.createRecomputation(
+            return argoWebApiClient.createRecomputationDefinition(
                     accessToken,
                     tenantId,
                     request
             );
         } catch (RuntimeException e) {
-            LOG.error("Failed to create recomputation", e);
+            LOG.error("Failed to create recomputation definition", e);
             throw e;
         }
     }
 
-    public RecomputationUpdateResponse updateRecomputation(String tenantId, String recomputationId,
-                                                           RecomputationRequestDto request) {
+    public RecomputationDefinitionUpdateResponse updateRecomputationDefinition(String tenantId, String recomputationId,
+                                                                     RecomputationDefinitionRequestDto request) {
 
         try {
-            return argoWebApiClient.updateRecomputation(accessToken, tenantId, recomputationId, request);
+            return argoWebApiClient.updateRecomputationDefinition(accessToken, tenantId, recomputationId, request);
         } catch (RuntimeException e) {
-            LOG.error("Failed to update recomputation", e);
+            LOG.error("Failed to update recomputation definition", e);
             throw e;
         }
     }
 
-    public ArgoRecomputationResponse<List<RecomputationResponse>> getRecomputations(
+    public ArgoRecomputationDefinitionResponse<List<RecomputationDefinitionResponse>> getRecomputationDefinitions(
             String tenantId, String date, String report) {
 
-        try (var response = argoWebApiClient.getRecomputations(
+        try (var response = argoWebApiClient.getRecomputationDefinitions(
                 accessToken,
                 tenantId,
                 date,
@@ -1530,7 +1529,7 @@ public class WebApiService {
 
             if (response.getStatus() != 200) {
                 throw new WebApplicationException(
-                        "Failed to retrieve recomputations from Web API. HTTP status: "
+                        "Failed to retrieve recomputation definitions  from Web API. HTTP status: "
                                 + response.getStatus(),
                         response.getStatus()
                 );
@@ -1540,40 +1539,40 @@ public class WebApiService {
 
             return objectMapper.readValue(
                     json,
-                    new TypeReference<ArgoRecomputationResponse<List<RecomputationResponse>>>() {}
+                    new TypeReference<ArgoRecomputationDefinitionResponse<List<RecomputationDefinitionResponse>>>() {}
             );
 
         } catch (Exception e) {
-            LOG.errorf(e, "Failed to retrieve recomputations for tenant %s", tenantId);
-            throw new RuntimeException("Failed to retrieve recomputations", e);
+            LOG.errorf(e, "Failed to retrieve recomputation definitions for tenant %s", tenantId);
+            throw new RuntimeException("Failed to retrieve recomputation definitions", e);
         }
     }
 
-    public ArgoRecomputationResponse getRecomputationById(String tenantId, String recomputationId) {
+    public ArgoRecomputationDefinitionResponse getRecomputationDefinitionById(String tenantId, String recomputationId) {
 
         try {
-            return argoWebApiClient.getRecomputationById(
+            return argoWebApiClient.getRecomputationDefinitionById(
                     accessToken,
                     tenantId,
                     recomputationId
             );
         } catch (RuntimeException e) {
-            LOG.error("Failed to create recomputation", e);
+            LOG.error("Failed to create recomputation definition", e);
             throw e;
         }
     }
 
 
-    public void deleteRecomputationById(String tenantId, String recomputationId) {
+    public void deleteRecomputationDefinitionById(String tenantId, String recomputationId) {
 
         try {
-            argoWebApiClient.deleteRecomputationById(
+            argoWebApiClient.deleteRecomputationDefinitionById(
                     accessToken,
                     tenantId,
                     recomputationId
             );
         } catch (RuntimeException e) {
-            LOG.error("Failed to create recomputation", e);
+            LOG.error("Failed to create recomputation definition", e);
             throw e;
         }
     }
@@ -1677,20 +1676,20 @@ public class WebApiService {
             );
         }
     }
-    public RecomputationStatusApiResponse updateRecomputationStatus(
+    public RecomputationDefinitionStatusApiResponse updateRecomputationDefinitionStatus(
             String tenantId,
             String recomputationId,
-            RecomputationStatusRequestDto request) {
+            RecomputationDefinitionStatusRequestDto request) {
 
         try {
-            return argoWebApiClient.updateRecomputationStatus(
+            return argoWebApiClient.updateRecomputationDefinitionStatus(
                     accessToken,
                     tenantId,
                     recomputationId,
                     request
             );
         } catch (RuntimeException e) {
-            LOG.errorf(e, "Failed to update status of recomputation %s", recomputationId);
+            LOG.errorf(e, "Failed to update status of recomputation definition %s", recomputationId);
             throw e;
         }
     }
