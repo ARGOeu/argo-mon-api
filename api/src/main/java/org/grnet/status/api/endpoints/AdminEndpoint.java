@@ -50,6 +50,7 @@ import org.grnet.status.dtos.tenant.status.TenantStatusDto;
 import org.grnet.status.dtos.tenant.status.TenantStatusFullResponse;
 import org.grnet.status.dtos.tenantproject.TenantProjectDto;
 import org.grnet.status.dtos.tenantproject.TenantProjectRequestDto;
+import org.grnet.status.enums.RecomputationDefinitionStatus;
 import org.grnet.status.enums.TenantGroupStatus;
 import org.grnet.status.repositories.DowntimeRepository;
 import org.grnet.status.repositories.ProjectRepository;
@@ -59,6 +60,7 @@ import org.grnet.status.services.*;
 import org.grnet.status.util.Utility;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -1554,5 +1556,46 @@ public class AdminEndpoint {
 
         return Response.ok(response).build();
     }
+    @Tag(name = "Admin")
+    @Operation(
+            summary = "Retrieve recomputation definitions' eligible status list",
+            description = "Retrieves the list of the statuses permitted for recomputation definitions"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Statuses retrieved.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
 
+    @GET
+    @Path("/recomputation-definitions/statuses")
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint
+    @SecurityRequirement(name = "Authentication")
+    public List<RecomputationDefinitionStatus> getStatuses() {
+        return Arrays.asList(RecomputationDefinitionStatus.values());
+    }
 }

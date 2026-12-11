@@ -5,14 +5,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.List;
-
 @Getter
 @Setter
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 
-public class ArgoRecomputationResponse<T> {
+public class ArgoRecomputationDefinitionResponse<T> {
 
    // private ArgoWebApiStatusDto status;
 

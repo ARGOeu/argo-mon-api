@@ -1,5 +1,5 @@
 package org.grnet.status.dtos.recomputations;
-public class RecomputationStatusResponseDto {
+public class RecomputationDefinitionStatusResponseDto {
 
     private String message;
     private String code;
