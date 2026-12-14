@@ -1,24 +1,16 @@
-package org.grnet.status.dtos.recomputations;
+package org.grnet.status.dtos.argo.web.api;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.Instant;
-
 @Getter
 @Setter
 @NoArgsConstructor
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-@JsonIgnoreProperties(ignoreUnknown = true)
+public class RecomputationDefinitionLinksDto {
 
-public class RecomputationHistoryDto {
-
-    private String status;
-
-    private Instant timestamp;
+    private String self;
 }
-

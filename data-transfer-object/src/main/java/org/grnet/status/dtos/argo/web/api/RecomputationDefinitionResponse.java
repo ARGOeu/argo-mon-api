@@ -9,8 +9,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.grnet.status.dtos.recomputations.CustomInstantDeserializer;
-import org.grnet.status.dtos.recomputations.RecomputationHistoryDto;
-import org.grnet.status.dtos.recomputations.RecomputationRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionHistoryDto;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionRequestDto;
 
 import java.time.Instant;
 import java.util.List;
@@ -20,7 +20,7 @@ import java.util.List;
 @NoArgsConstructor
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class RecomputationResponse extends RecomputationRequestDto {
+public class RecomputationDefinitionResponse extends RecomputationDefinitionRequestDto {
 
     private String id;
 
@@ -30,7 +30,7 @@ public class RecomputationResponse extends RecomputationRequestDto {
     @JsonDeserialize(using = CustomInstantDeserializer.class)
     private Instant timestamp;
 
-    private List<RecomputationHistoryDto> history;
+    private List<RecomputationDefinitionHistoryDto> history;
 
 
 }

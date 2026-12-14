@@ -1,29 +1,25 @@
 package org.grnet.status.services;
 
-import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.UriInfo;
-import org.grnet.status.dtos.argo.web.api.ArgoCreateRecomputationResponse;
-import org.grnet.status.dtos.argo.web.api.ArgoRecomputationResponse;
-import org.grnet.status.dtos.argo.web.api.RecomputationResponse;
+import org.grnet.status.dtos.argo.web.api.ArgoCreateRecomputationDefinitionResponse;
+import org.grnet.status.dtos.argo.web.api.ArgoRecomputationDefinitionResponse;
+import org.grnet.status.dtos.argo.web.api.RecomputationDefinitionResponse;
 import org.grnet.status.dtos.pagination.PageLink;
 import org.grnet.status.dtos.pagination.PageResource;
 import org.grnet.status.dtos.profile.metric.ServiceMetrics;
 import org.grnet.status.dtos.recomputations.AppliedStatusChangeDto;
 import org.grnet.status.dtos.recomputations.ExcludeMetricDto;
-import org.grnet.status.dtos.recomputations.RecomputationElement;
-import org.grnet.status.dtos.recomputations.RecomputationRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationStatusApiResponse;
-import org.grnet.status.dtos.recomputations.RecomputationStatusRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationStatusResponseDto;
-import org.grnet.status.dtos.recomputations.RecomputationUpdateResponse;
-import org.grnet.status.dtos.statuspage.StatusPageResponseDto;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionElement;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusResponseDto;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionUpdateResponse;
 import org.grnet.status.enums.ArgoItemStatusEnum;
-import org.grnet.status.mappers.StatusPageMapper;
 import org.grnet.status.repositories.TenantRepository;
 import org.grnet.status.services.clients.WebApiService;
 import org.jboss.logging.Logger;
@@ -53,7 +49,7 @@ public class RecomputationService {
     ReportService reportService;
 
     @Transactional
-    public ArgoCreateRecomputationResponse createRecomputation(String tenantId, RecomputationRequestDto request) {
+    public ArgoCreateRecomputationDefinitionResponse createRecomputationDefinition(String tenantId, RecomputationDefinitionRequestDto request) {
 
         var tenant = tenantRepository.findById(tenantId);
         var reports = webApiService.retrieveReportsWebApi(tenantId, false, false, false);
@@ -64,16 +60,16 @@ public class RecomputationService {
                 .orElseThrow(() -> new NotFoundException(
                         "Report '" + request.getReport() + "' not found in tenant's reports"));
 
-        var elements = getRecomputationElements(tenantId, report.id);
+        var elements = getRecomputationDefinitionElements(tenantId, report.id);
         validateExcludeGroups(request.getExclude(), elements);
         validateExcludeMetrics(request.getExcludeMetrics(), elements);
         validateAppliedStatusChanges(request.getAppliedStatusChanges(), elements);
 
-        return webApiService.createRecomputation(tenant.id, request);
+        return webApiService.createRecomputationDefinition(tenant.id, request);
     }
 
     @Transactional
-    public RecomputationUpdateResponse updateRecomputation(String tenantId, String recomputationId, RecomputationRequestDto request) {
+    public RecomputationDefinitionUpdateResponse updateRecomputationDefinition(String tenantId, String recomputationId, RecomputationDefinitionRequestDto request) {
 
         var tenant = tenantRepository.findById(tenantId);
         //var recomputation= webApiService.getRecomputationById(tenant.id, recomputationId);
@@ -86,16 +82,16 @@ public class RecomputationService {
                 .orElseThrow(() -> new NotFoundException(
                         "Report '" + request.getReport() + "' not found in tenant's reports"));
 
-        var elements = getRecomputationElements(tenantId, report.id);
+        var elements = getRecomputationDefinitionElements(tenantId, report.id);
         validateExcludeGroups(request.getExclude(), elements);
         validateExcludeMetrics(request.getExcludeMetrics(), elements);
         validateAppliedStatusChanges(request.getAppliedStatusChanges(), elements);
 
-        return webApiService.updateRecomputation(tenant.id, recomputationId, request);
+        return webApiService.updateRecomputationDefinition(tenant.id, recomputationId, request);
     }
 
     @Transactional
-    public PageResource<RecomputationResponse> getRecomputations(
+    public PageResource<RecomputationDefinitionResponse> getRecomputationDefinitions(
             String tenantId,
             String date,
             String reportId,
@@ -114,17 +110,17 @@ public class RecomputationService {
             reportName = report.info.name;
         }
 
-        var recomputations = webApiService.getRecomputations(
+        var recomputations = webApiService.getRecomputationDefinitions(
                 tenant.id, date, reportName);
 
         var data = recomputations.getData();
-        Comparator<RecomputationResponse> comparator = switch (sort) {
+        Comparator<RecomputationDefinitionResponse> comparator = switch (sort) {
             case "timestamp" -> Comparator.comparing(
-                    RecomputationResponse::getTimestamp,
+                    RecomputationDefinitionResponse::getTimestamp,
                     Comparator.nullsLast(Comparator.naturalOrder()));
 
             case "start_time" -> Comparator.comparing(
-                    RecomputationResponse::getStartTime,
+                    RecomputationDefinitionResponse::getStartTime,
                     Comparator.nullsLast(Comparator.naturalOrder()));
 
             default -> throw new BadRequestException("Unsupported sort field: " + sort);
@@ -142,7 +138,7 @@ public class RecomputationService {
 
         var content = data.subList(fromIndex, toIndex);
 
-        var pageResource = new PageResource<RecomputationResponse>();
+        var pageResource = new PageResource<RecomputationDefinitionResponse>();
         pageResource.setContent(content);
         pageResource.setSizeOfPage(size);
         pageResource.setNumberOfPage(page);
@@ -171,23 +167,23 @@ public class RecomputationService {
     }
 
     @Transactional
-    public ArgoRecomputationResponse getRecomputationById(String tenantId, String recomputationId) {
+    public ArgoRecomputationDefinitionResponse getRecomputationDefinitionById(String tenantId, String recomputationId) {
 
         var tenant = tenantRepository.findById(tenantId);
 
-        return webApiService.getRecomputationById(tenant.id, recomputationId);
+        return webApiService.getRecomputationDefinitionById(tenant.id, recomputationId);
     }
 
     @Transactional
-    public void deleteRecomputationById(String tenantId, String recomputationId) {
+    public void deleteRecomputationDefinitionById(String tenantId, String recomputationId) {
 
         var tenant = tenantRepository.findById(tenantId);
 
-        webApiService.deleteRecomputationById(tenant.id, recomputationId);
+        webApiService.deleteRecomputationDefinitionById(tenant.id, recomputationId);
     }
 
     @Transactional
-    public List<RecomputationElement> getRecomputationElements(String tenantId, String reportId) {
+    public List<RecomputationDefinitionElement> getRecomputationDefinitionElements(String tenantId, String reportId) {
 
         var tenant = tenantRepository.findById(tenantId);
         var report = reportService.fetchReportById(tenantId, reportId);
@@ -213,11 +209,11 @@ public class RecomputationService {
                         (existing, replacement) -> existing
                 ));
 
-        List<RecomputationElement> recomputationElements = topologyEndpoints.data.stream()
+        List<RecomputationDefinitionElement> recomputationElements = topologyEndpoints.data.stream()
                 .flatMap(endpoint -> metricsByService
                         .getOrDefault(endpoint.getService(), List.of())
                         .stream()
-                        .map(metric -> new RecomputationElement(
+                        .map(metric -> new RecomputationDefinitionElement(
                                 metric,
                                 endpoint.getHostname(),
                                 endpoint.getService(),
@@ -230,7 +226,7 @@ public class RecomputationService {
     }
 
     private boolean matches(
-            RecomputationElement element,
+            RecomputationDefinitionElement element,
             String metric,
             String hostname,
             String service,
@@ -246,7 +242,7 @@ public class RecomputationService {
         return expected == null || expected.isBlank() || expected.equals(actual);
     }
 
-    private void validateAppliedStatusChanges(List<AppliedStatusChangeDto> statusChanges, List<RecomputationElement> elements) {
+    private void validateAppliedStatusChanges(List<AppliedStatusChangeDto> statusChanges, List<RecomputationDefinitionElement> elements) {
         if (statusChanges == null) {
             return;
         }
@@ -276,7 +272,7 @@ public class RecomputationService {
         }
     }
 
-    private void validateExcludeMetrics(List<ExcludeMetricDto> excludeMetrics, List<RecomputationElement> elements) {
+    private void validateExcludeMetrics(List<ExcludeMetricDto> excludeMetrics, List<RecomputationDefinitionElement> elements) {
         if (excludeMetrics == null) {
             return;
         }
@@ -292,13 +288,13 @@ public class RecomputationService {
         }
     }
 
-    private void validateExcludeGroups(List<String> exclude, List<RecomputationElement> elements) {
+    private void validateExcludeGroups(List<String> exclude, List<RecomputationDefinitionElement> elements) {
         if (exclude == null) {
             return;
         }
 
         var availableGroups = elements.stream()
-                .map(RecomputationElement::group)
+                .map(RecomputationDefinitionElement::group)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
@@ -319,18 +315,18 @@ public class RecomputationService {
                 .rel(rel)
                 .build();
     }
-    public RecomputationStatusResponseDto updateRecomputationStatus(
+    public RecomputationDefinitionStatusResponseDto updateRecomputationDefinitionStatus(
             String tenantId,
             String recomputationId,
-            RecomputationStatusRequestDto request) {
+            RecomputationDefinitionStatusRequestDto request) {
 
         try {
-            var response = webApiService.updateRecomputationStatus(tenantId,recomputationId,request);
+            var response = webApiService.updateRecomputationDefinitionStatus(tenantId,recomputationId,request);
 
             return response.getStatus();
 
         } catch (RuntimeException e) {
-            LOG.errorf(e, "Failed to update status of recomputation %s", recomputationId);
+            LOG.errorf(e, "Failed to update status of recomputation definition %s", recomputationId);
             throw e;
         }
     }

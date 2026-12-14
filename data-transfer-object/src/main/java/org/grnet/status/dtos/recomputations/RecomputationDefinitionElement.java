@@ -1,5 +1,5 @@
 package org.grnet.status.dtos.recomputations;
-public record RecomputationElement(
+public record RecomputationDefinitionElement(
         String metric,
         String hostname,
         String service,

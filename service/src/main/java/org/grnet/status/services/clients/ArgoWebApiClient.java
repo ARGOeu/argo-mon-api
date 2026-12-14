@@ -7,18 +7,16 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 import org.grnet.status.dtos.LatestDataResponse;
 import org.grnet.status.dtos.Status;
 import org.grnet.status.dtos.argo.ArgoStatusGroupsResponse;
-import org.grnet.status.dtos.argo.web.api.ArgoCreateRecomputationResponse;
-import org.grnet.status.dtos.argo.web.api.ArgoRecomputationResponse;
-import org.grnet.status.dtos.argo.web.api.RecomputationResponse;
+import org.grnet.status.dtos.argo.web.api.ArgoCreateRecomputationDefinitionResponse;
+import org.grnet.status.dtos.argo.web.api.ArgoRecomputationDefinitionResponse;
 import org.grnet.status.dtos.profile.aggregation.AggregationProfileResponse;
 import org.grnet.status.dtos.profile.metric.MetricProfileResponse;
 import org.grnet.status.dtos.profile.operation.OperationProfileResponse;
 import org.grnet.status.dtos.readiness.WebApiTenantReadiness;
-import org.grnet.status.dtos.recomputations.RecomputationRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationStatusApiResponse;
-import org.grnet.status.dtos.recomputations.RecomputationStatusRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationStatusResponseDto;
-import org.grnet.status.dtos.recomputations.RecomputationUpdateResponse;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusApiResponse;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusRequestDto;
+import org.grnet.status.dtos.recomputations.RecomputationDefinitionUpdateResponse;
 import org.grnet.status.dtos.report.WebApiReportResponse;
 import org.grnet.status.dtos.status.*;
 import org.grnet.status.dtos.tenant.node.*;
@@ -847,25 +845,25 @@ public interface ArgoWebApiClient {
 
     @POST
     @Path("/api/v2/recomputations")
-    ArgoCreateRecomputationResponse createRecomputation(
+    ArgoCreateRecomputationDefinitionResponse createRecomputationDefinition(
             @HeaderParam("x-api-key") String apiKey,
             @HeaderParam("x-tenant-id") String tenantId,
-            RecomputationRequestDto request
+            RecomputationDefinitionRequestDto request
     );
 
     @PUT
     @Path("/api/v2/recomputations/{recomputation-id}")
-    RecomputationUpdateResponse updateRecomputation(
+    RecomputationDefinitionUpdateResponse updateRecomputationDefinition(
             @HeaderParam("x-api-key") String apiKey,
             @HeaderParam("x-tenant-id") String tenantId,
             @PathParam("recomputation-id") String recomputationId,
-            RecomputationRequestDto request
+            RecomputationDefinitionRequestDto request
     );
 
     @GET
     @Path("/api/v2/recomputations")
     @Produces(MediaType.APPLICATION_JSON)
-    Response getRecomputations(
+    Response getRecomputationDefinitions(
             @HeaderParam("x-api-key") String apiKey,
             @HeaderParam("x-tenant-id") String tenantId,
             @QueryParam("date") String date,
@@ -874,7 +872,7 @@ public interface ArgoWebApiClient {
 
     @GET
     @Path("/api/v2/recomputations/{id}")
-    ArgoRecomputationResponse getRecomputationById(
+    ArgoRecomputationDefinitionResponse getRecomputationDefinitionById(
             @HeaderParam("x-api-key") String apiKey,
             @HeaderParam("x-tenant-id") String tenantId,
             @PathParam("id") String id
@@ -882,7 +880,7 @@ public interface ArgoWebApiClient {
 
     @DELETE
     @Path("/api/v2/recomputations/{id}")
-    void deleteRecomputationById(
+    void deleteRecomputationDefinitionById(
             @HeaderParam("x-api-key") String apiKey,
             @HeaderParam("x-tenant-id") String tenantId,
             @PathParam("id") String id
@@ -891,10 +889,10 @@ public interface ArgoWebApiClient {
     @Path("/api/v2/recomputations/{recomputation-id}/status")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    RecomputationStatusApiResponse updateRecomputationStatus(
+    RecomputationDefinitionStatusApiResponse updateRecomputationDefinitionStatus(
             @HeaderParam("x-api-key") String apiKey,
             @HeaderParam("x-tenant-id") String tenantId,
             @PathParam("recomputation-id") String recomputationId,
-            RecomputationStatusRequestDto request
+            RecomputationDefinitionStatusRequestDto request
     );
 }

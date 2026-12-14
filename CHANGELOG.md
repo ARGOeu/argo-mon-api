@@ -31,7 +31,8 @@ According to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) , the `Unr
 -[#269](https://github.com/ARGOeu/argo-mon-api/pull/269) ARGO-6059: argo-web-api provide threshold and topology info when listing reports
 -[#275](https://github.com/ARGOeu/argo-mon-api/pull/275) ARGO-6082 [API]-Implement Recomputation Status Update Endpoint
 -[#277](https://github.com/ARGOeu/argo-mon-api/pull/277) ARGO-6090 Add Sorting Support to the Recomputations Endpoint
-
+-[#277](https://github.com/ARGOeu/argo-mon-api/pull/277) ARGO-6090 Add Sorting Support to the Recomputations Endpoint
+-[#279](https://github.com/ARGOeu/argo-mon-api/pull/279) ARGO-6098 Rename Recomputation to recomputationDefinition
 
 
 ### Fix
