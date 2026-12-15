@@ -1,0 +1,33 @@
+package org.grnet.status.entities;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.UuidGenerator;
+
+import java.time.Instant;
+
+@Getter
+@Setter
+@Entity
+@Table(name = "t_Recomputation_Request_Comment")
+public class RecomputationRequestComment {
+
+    @Id
+    @UuidGenerator
+    @Column(length = 255)
+    private String id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "recomputation_request_id", nullable = false)
+    private RecomputationRequest recomputationReport;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String comment;
+
+    @Column(name = "created_by", nullable = false)
+    private String createdBy;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+}

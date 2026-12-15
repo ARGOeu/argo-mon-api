@@ -13,23 +13,41 @@ import org.grnet.status.dtos.pagination.PageLink;
 import org.grnet.status.dtos.pagination.PageResource;
 import org.grnet.status.dtos.profile.metric.ServiceMetrics;
 import org.grnet.status.dtos.recomputations.AppliedStatusChangeDto;
+import org.grnet.status.dtos.recomputations.CreateRecomputationRequest;
 import org.grnet.status.dtos.recomputations.ExcludeMetricDto;
+
 import org.grnet.status.dtos.recomputations.RecomputationDefinitionElement;
 import org.grnet.status.dtos.recomputations.RecomputationDefinitionRequestDto;
 import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusRequestDto;
 import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusResponseDto;
 import org.grnet.status.dtos.recomputations.RecomputationDefinitionUpdateResponse;
+import org.grnet.status.dtos.recomputations.RecomputationRequestAffectedItemsDto;
+import org.grnet.status.dtos.recomputations.UpdateRecomputationRequest;
+import org.grnet.status.entities.RecomputationRequest;
+import org.grnet.status.entities.RecomputationRequestReportActivity;
 import org.grnet.status.enums.ArgoItemStatusEnum;
+import org.grnet.status.dtos.recomputations.RecomputationRequestResponse;
+import org.grnet.status.dtos.report.FullReportResponseDto;
+import org.grnet.status.dtos.report.WebApiReportResponse;
+import org.grnet.status.dtos.topology.EndpointTopologyDto;
+import org.grnet.status.enums.RecomputationRequestStatus;
+import org.grnet.status.mappers.RecomputationRequestMapper;
+import org.grnet.status.repositories.RecomputationRequestRepository;
 import org.grnet.status.repositories.TenantRepository;
 import org.grnet.status.services.clients.WebApiService;
 import org.jboss.logging.Logger;
-
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 
@@ -39,14 +57,21 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class RecomputationService {
     private static final Logger LOG = Logger.getLogger(RecomputationService.class);
-;
+    ;
     @Inject
     TenantRepository tenantRepository;
     @Inject
     WebApiService webApiService;
 
     @Inject
+    TopologyService topologyService;
+
+    @Inject
     ReportService reportService;
+    @Inject
+    RecomputationRequestRepository recomputationRequestRepository;
+    private static final DateTimeFormatter DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     @Transactional
     public ArgoCreateRecomputationDefinitionResponse createRecomputationDefinition(String tenantId, RecomputationDefinitionRequestDto request) {
@@ -232,10 +257,10 @@ public class RecomputationService {
             String service,
             String group
     ) {
-        return matchesField(element.metric(), metric)
-                && matchesField(element.hostname(), hostname)
-                && matchesField(element.service(), service)
-                && matchesField(element.group(), group);
+        return matchesField(element.getMetric(), metric)
+                && matchesField(element.getHostname(), hostname)
+                && matchesField(element.getService(), service)
+                && matchesField(element.getGroup(), group);
     }
 
     private boolean matchesField(String actual, String expected) {
@@ -294,7 +319,7 @@ public class RecomputationService {
         }
 
         var availableGroups = elements.stream()
-                .map(RecomputationDefinitionElement::group)
+                .map(RecomputationDefinitionElement::getGroup)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
@@ -330,4 +355,269 @@ public class RecomputationService {
             throw e;
         }
     }
+
+    @Transactional
+    public RecomputationRequestResponse createRecomputationRequest(
+            String tenantId,
+            CreateRecomputationRequest request,
+            String createdBy) {
+
+        if (request.getPeriodStart().isAfter(request.getPeriodEnd())) {
+            throw new BadRequestException("Period start must be before period end");
+        }
+
+        var tenant = tenantRepository.findById(tenantId);
+
+        if (tenant == null) {
+            throw new NotFoundException("Tenant not found");
+        }
+        checkReports(tenantId,request.getReportIds());
+        checkEndpoints(tenantId, request.getPeriodStart(), request.getAffectedItems());
+
+        Instant now = Instant.now();
+        RecomputationRequest issueReport =
+                RecomputationRequestMapper.INSTANCE.requestToEntity(request);
+
+        issueReport.setTenantId(tenant.id);
+        issueReport.setStatus(RecomputationRequestStatus.SUBMITTED);
+
+        issueReport.setCreatedBy(createdBy);
+        issueReport.setCreatedAt(now);
+        issueReport.setUpdatedBy(createdBy);
+        issueReport.setUpdatedAt(now);
+
+        // Record the initial status
+        RecomputationRequestReportActivity activity =
+                new RecomputationRequestReportActivity();
+
+        activity.setRecomputationReport(issueReport);
+        activity.setNewStatus(RecomputationRequestStatus.SUBMITTED);
+        activity.setChangedBy(createdBy);
+        activity.setCreatedAt(now);
+
+        issueReport.getActivities().add(activity);
+
+        recomputationRequestRepository.persist(issueReport);
+        return RecomputationRequestMapper.INSTANCE.entityToResponse(issueReport);
+
+    }
+
+    @Transactional
+    public RecomputationRequestResponse getRecomputationRequest(
+            String tenantId,
+            String reportId) {
+
+        var report = recomputationRequestRepository.findByIdAndTenantId(reportId, tenantId);
+
+        if (report == null) {
+            throw new NotFoundException("Recomputation issue report not found");
+        }
+
+        return RecomputationRequestMapper.INSTANCE.entityToResponse(report);
+    }
+
+    private void checkEndpoints(
+            String id,
+            Instant scheduledAt,
+            List<RecomputationRequestAffectedItemsDto> serviceEndpoints) {
+
+        var date = getScheduledDate(scheduledAt);
+        var topology = topologyService.fetchEndpointTopologies(id, date);
+
+        Map<String, Set<String>> topologyMap = topology.stream()
+                .collect(Collectors.groupingBy(
+                        EndpointTopologyDto::getHostname,
+                        Collectors.mapping(
+                                EndpointTopologyDto::getService,
+                                Collectors.toSet())));
+
+        Set<String> availableServices = topology.stream()
+                .map(EndpointTopologyDto::getService)
+                .collect(Collectors.toSet());
+
+        List<RecomputationRequestAffectedItemsDto> missingEndpoints =
+                serviceEndpoints.stream()
+                        .filter(request -> {
+                            if (request.getService() == null) {
+                                return true;
+                            }
+
+                            if (request.getHostname() == null) {
+                                return !availableServices.contains(request.getService());
+                            }
+
+                            return !topologyMap
+                                    .getOrDefault(request.getHostname(), Collections.emptySet())
+                                    .contains(request.getService());
+                        })
+                        .toList();
+
+        if (!missingEndpoints.isEmpty()) {
+            String message = missingEndpoints.stream()
+                    .map(e -> String.format(
+                            "{\"service\":\"%s\",\"hostname\":\"%s\"}",
+                            e.getService(),
+                            e.getHostname()))
+                    .collect(Collectors.joining(", ", "[", "]"));
+
+            throw new NotFoundException(
+                    "The following service/hostname combinations were not found in the topology: "
+                            + message);
+        }
+    }
+    public String getScheduledDate(Instant scheduledAt) {
+        if (scheduledAt == null) {
+            return null;
+        }
+        return scheduledAt.atZone(ZoneOffset.UTC)
+                .format(DATE_FORMATTER);
+    }
+
+    @Transactional
+    public PageResource<RecomputationRequestResponse> fetchRecomputationRequestsByPageAndSize(
+            int page,
+            int size,
+            String tenantId,
+            String date,
+            String periodStart,
+            String periodEnd,
+            UriInfo uriInfo,
+            String search,
+            String sort,
+            String order) {
+
+        Instant start = null;
+        Instant end = null;
+
+        if (date != null && !date.isBlank()) {
+            Instant[] timestamps = convertDate(date);
+            start = timestamps[0];
+            end = timestamps[1];
+
+        } else if (periodStart != null && periodEnd != null) {
+            LocalDate startLocal = LocalDate.parse(periodStart);
+            LocalDate endLocal = LocalDate.parse(periodEnd);
+
+            if (startLocal.isAfter(endLocal)) {
+                throw new BadRequestException(
+                        "start_date must be before or equal to end_date.");
+            }
+
+            start = startLocal.atStartOfDay(ZoneOffset.UTC).toInstant();
+            end = endLocal.plusDays(1)
+                    .atStartOfDay(ZoneOffset.UTC)
+                    .minusNanos(1)
+                    .toInstant();
+        }
+
+        var tenant = tenantRepository.findById(tenantId);
+        if (tenant == null) throw new NotFoundException("Tenant not found");
+
+        var reports = recomputationRequestRepository.findByTenantPageAndSize(
+                page,
+                size,
+                tenant.id,
+                start,
+                end,
+                search,
+                sort,
+                order
+        );
+
+        return new PageResource<>(
+                reports,
+                reports.list().stream()
+                        .map(RecomputationRequestMapper.INSTANCE::entityToResponse)
+                        .toList(),
+                uriInfo
+        );
+    }
+
+    @Transactional
+    public void deleteRecomputationRequest(String tenantId, String reportId) {
+        var report = recomputationRequestRepository.findByIdAndTenantId(reportId, tenantId);
+        if (report == null) throw new NotFoundException("Recomputation request not found");
+
+        recomputationRequestRepository.delete(report);
+    }
+
+    @Transactional
+    public RecomputationRequestResponse updateRecomputationRequest(
+            String tenantId,
+            String reportId,
+            UpdateRecomputationRequest request,
+            String updatedBy) {
+
+        if (request.getPeriodStart().isAfter(request.getPeriodEnd())) {
+            throw new BadRequestException("Period start must be before period end");
+        }
+
+        var report = recomputationRequestRepository.findByIdAndTenantId(reportId, tenantId);
+        if (report == null) throw new NotFoundException("Recomputation request not found");
+
+        checkEndpoints(tenantId, request.getPeriodStart(), request.getAffectedItems());
+
+        RecomputationRequestMapper.INSTANCE.updateEntity(request, report);
+
+        report.setUpdatedBy(updatedBy);
+        report.setUpdatedAt(Instant.now());
+
+        return RecomputationRequestMapper.INSTANCE.entityToResponse(report);
+    }
+    /**
+     * Converts a date provided by the API (dd-MM-yyyy) into a UTC time range.
+     * <p>
+     * Example:
+     * Input: 08-07-2027
+     * <p>
+     * Output:
+     * Start: 2027-07-08T00:00:00Z
+     * End: 2027-07-08T23:59:59Z
+     * <p>
+     * This ensures that filtering is independent of the server timezone.
+     */
+    private Instant[] convertDate(String date) {
+
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern("yyyy-MM-dd");
+
+        LocalDate localDate = LocalDate.parse(date, formatter);
+
+        Instant startDate = localDate
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant();
+
+        Instant endDate = localDate
+                .atTime(23, 59, 59)
+                .toInstant(ZoneOffset.UTC);
+
+        return new Instant[]{startDate, endDate};
+    }
+    private void checkReports(String tenantId, List<String> requestedReportIds) {
+
+        var reports = fetchWebApiReports(tenantId, null, null);
+
+        Set<String> tenantReportIds = reports.data.stream()
+                .map(FullReportResponseDto::getId)
+                .collect(Collectors.toSet());
+
+        List<String> invalidReportIds = requestedReportIds.stream()
+                .filter(reportId -> !tenantReportIds.contains(reportId))
+                .toList();
+
+        if (!invalidReportIds.isEmpty()) {
+            throw new BadRequestException(
+                    "The following report IDs do not belong to tenant "
+                            + tenantId + ": " + invalidReportIds);
+        }
+    }
+    private WebApiReportResponse fetchWebApiReports(String tenantId, Boolean publicReports, Boolean nodeReports) {
+
+        webApiService.validateTenantInitialized(tenantId, "Reports");
+
+        LOG.info("Fetching reports from ARGO Web API...");
+
+        return webApiService.retrieveReportsWebApi(tenantId, publicReports, Boolean.FALSE.equals(publicReports), nodeReports);
+    }
+
 }

@@ -1,5 +1,6 @@
 package org.grnet.status.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -71,6 +72,7 @@ public class Tenant {
     @Column(name = "display_supergroup_results", nullable = false)
     private Boolean displaySupergroupResults = false;
 
+    @JsonIgnore
     @ManyToMany(cascade = CascadeType.PERSIST)
     @JoinTable(
             name = "tenant_contact",
@@ -79,6 +81,7 @@ public class Tenant {
     )
     private Set<Contact> contacts = new HashSet<>();
 
+    @JsonIgnore
     @OneToMany(
             mappedBy = "tenant",
             cascade = CascadeType.ALL,
