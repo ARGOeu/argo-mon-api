@@ -67,12 +67,14 @@ import org.grnet.status.dtos.profile.metric.MetricProfileResponse;
 import org.grnet.status.dtos.profile.operation.OperationProfileResponse;
 import org.grnet.status.dtos.project.ProjectResponseDto;
 import org.grnet.status.dtos.readiness.WebApiTenantReadiness;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionElement;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionRequestDto;
-import org.grnet.status.dtos.recomputations.RecomputationDefinitionStatusRequestDto;
-import org.grnet.status.dtos.recomputations.CreateRecomputationRequest;
-import org.grnet.status.dtos.recomputations.RecomputationRequestResponse;
-import org.grnet.status.dtos.recomputations.UpdateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionElement;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionRequestDto;
+import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusRequestDto;
+import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestResponse;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestStatusResponse;
+import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequestStatus;
 import org.grnet.status.dtos.report.FullReportResponseDto;
 import org.grnet.status.dtos.report.PartialReportResponseDto;
 import org.grnet.status.dtos.status.StatusGroupResponseDto;
@@ -118,6 +120,7 @@ import org.grnet.status.enums.resources.TenantResource;
 import org.grnet.status.repositories.DowntimeRepository;
 import org.grnet.status.repositories.IncidentActivityRepository;
 import org.grnet.status.repositories.IncidentRepository;
+import org.grnet.status.repositories.RecomputationRequestRepository;
 import org.grnet.status.repositories.StatusPageRepository;
 import org.grnet.status.repositories.TenantInvitationRepository;
 import org.grnet.status.repositories.TenantRepository;
@@ -8124,7 +8127,7 @@ public class TenantEndpoint {
             @DefaultValue("DESC") @QueryParam("order") String order,
             @Context UriInfo uriInfo) {
         var orderValues = List.of("ASC", "DESC");
-        var sortValues = List.of("timestamp","start_time");
+        var sortValues = List.of("timestamp", "start_time");
 
         if (!orderValues.contains(order.toUpperCase())) {
             throw new BadRequestException(
@@ -8135,7 +8138,7 @@ public class TenantEndpoint {
             throw new BadRequestException(
                     "The available values of sort parameter are: " + sortValues);
         }
-        var recomputations = recomputationService.getRecomputationDefinitions(id, date, reportId, page - 1, size,sort, order, uriInfo);
+        var recomputations = recomputationService.getRecomputationDefinitions(id, date, reportId, page - 1, size, sort, order, uriInfo);
 
         return Response.ok().entity(recomputations).build();
     }
@@ -8457,8 +8460,6 @@ public class TenantEndpoint {
         return Response.ok().entity(result).build();
     }
 
-
-
     @Tag(name = "Recomputation Requests")
     @Operation(
             summary = "Create recomputation request",
@@ -8536,27 +8537,27 @@ public class TenantEndpoint {
                             examples = @ExampleObject(
                                     name = "Create recomputation request",
                                     value = """
-                                        {
-                                          "description": "The recomputation for the CORE, BASIC report is missing results for several endpoints.",
-                                          "report_ids": [
-                                            "c7a6b0d4-4885-46da-9dd1-1f91d0e9142e",
-                                            "cf010255-cda3-49d8-92d1-926c2c6cf9eb"
-                                          ],
-                                          "affected_items": [
                                             {
-                                              "hostname": "eshop.tenant-test.foo",
-                                              "service": "webportal"
-                                            },
-                                            {
-                                              "service": "api"
+                                              "description": "The recomputation for the CORE, BASIC report is missing results for several endpoints.",
+                                              "report_ids": [
+                                                "c7a6b0d4-4885-46da-9dd1-1f91d0e9142e",
+                                                "cf010255-cda3-49d8-92d1-926c2c6cf9eb"
+                                              ],
+                                              "affected_items": [
+                                                {
+                                                  "hostname": "eshop.tenant-test.foo",
+                                                  "service": "webportal"
+                                                },
+                                                {
+                                                  "service": "api"
+                                                }
+                                              ],
+                                              "period_start": "2026-12-01T00:00:00Z",
+                                              "period_end": "2026-12-07T23:59:59Z",
+                                              "requester_name": "John Doe",
+                                              "requester_email": "john.doe@example.com"
                                             }
-                                          ],
-                                          "period_start": "2026-12-01T00:00:00Z",
-                                          "period_end": "2026-12-07T23:59:59Z",
-                                          "requester_name": "John Doe",
-                                          "requester_email": "john.doe@example.com"
-                                        }
-                                        """
+                                            """
                             )
                     )
             )
@@ -8564,8 +8565,7 @@ public class TenantEndpoint {
 
         var report = recomputationService.createRecomputationRequest(
                 id, request, utility.getUserUniqueIdentifier());
-
-        return Response.status(Response.Status.CREATED).entity(report).build();
+        return Response.ok(report).build();
     }
 
     @Tag(name = "Recomputation Requests")
@@ -8637,6 +8637,78 @@ public class TenantEndpoint {
 
     @Tag(name = "Recomputation Requests")
     @Operation(
+            summary = "Delete recomputation request by id",
+            description = "Delete specific recomputation request by id"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Recomputation request deleted successfully.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @DELETE
+    @Path("/{id}/recomputation/requests/{request-id}")
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )
+    public Response deleteRecomputationRequest(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+
+            @Parameter(description = "The ID of the recomputation request to delete.",
+                    required = true,
+                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("request-id")
+            String requestId) {
+
+        recomputationService.deleteRecomputationRequest(id, requestId);
+        var informativeResponse = new InformativeResponse();
+        informativeResponse.code = 200;
+        informativeResponse.message = "Recomputation Request has been successfully deleted.";
+
+        return Response.ok().entity(informativeResponse).build();
+    }
+
+
+    @Tag(name = "Recomputation Requests")
+    @Operation(
             summary = "Get recomputation request list",
             description = "Retrieve recomputation requests"
     )
@@ -8669,7 +8741,7 @@ public class TenantEndpoint {
     )
     @GET
     @Path("/{id}/recomputation/requests")
-    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
     @SecuredEndpoint(
             params = {
                     @ParamRef(
@@ -8759,7 +8831,7 @@ public class TenantEndpoint {
             int size,
 
             @Parameter(
-                    description = "The ID of the tenant to fetch recomputation requests.",
+                    description = "The ID of the tenant to fetch recomputation issue reports.",
                     required = true,
                     example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
                     schema = @Schema(type = SchemaType.STRING))
@@ -8809,79 +8881,7 @@ public class TenantEndpoint {
         return Response.ok(response).build();
     }
 
-    @Tag(name = "Recomputation Requests")
-    @Operation(
-            summary = "Delete recomputation request by id",
-            description = "Delete specific recomputation request by id"
-    )
-    @APIResponse(
-            responseCode = "200",
-            description = "Recomputation request deleted successfully.",
-            content = @Content(schema = @Schema(
-                    type = SchemaType.OBJECT,
-                    implementation = InformativeResponse.class))
-    )
-    @APIResponse(
-            responseCode = "401",
-            description = "User has not been authenticated.",
-            content = @Content(schema = @Schema(
-                    type = SchemaType.OBJECT,
-                    implementation = InformativeResponse.class))
-    )
-    @APIResponse(
-            responseCode = "404",
-            description = "Page not found.",
-            content = @Content(schema = @Schema(
-                    type = SchemaType.OBJECT,
-                    implementation = InformativeResponse.class))
-    )
-    @APIResponse(
-            responseCode = "500",
-            description = "Internal Server Error.",
-            content = @Content(schema = @Schema(
-                    type = SchemaType.OBJECT,
-                    implementation = InformativeResponse.class))
-    )
-    @DELETE
-    @Path("/{id}/recomputation/requests/{request-id}")
-    @SecuredEndpoint(
-            params = {
-                    @ParamRef(
-                            param = "id",
-                            type = ParamType.PATH,
-                            referTo = TenantResource.class
-                    )
-            }
-    )
-    public Response deleteRecomputationRequest(
-            @Parameter(description = "The ID of the tenant to retrieve.",
-                    required = true,
-                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
-                    schema = @Schema(type = SchemaType.STRING))
-            @PathParam("id")
-            @Valid
-            @NotFoundEntity(
-                    repository = TenantRepository.class,
-                    message = "There is no Tenant with the following id: ")
-            String id,
-
-            @Parameter(description = "The ID of the recomputation request to delete.",
-                    required = true,
-                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
-                    schema = @Schema(type = SchemaType.STRING))
-            @PathParam("request-id")
-            String requestId) {
-
-        recomputationService.deleteRecomputationRequest(id, requestId);
-        var informativeResponse = new InformativeResponse();
-        informativeResponse.code = 200;
-        informativeResponse.message = "Recomputation Request has been successfully deleted.";
-
-        return Response.ok().entity(informativeResponse).build();
-    }
-
     public static class PageableRecomputationPages extends PageResource<RecomputationDefinitionResponse> {
-
         private List<RecomputationDefinitionResponse> content;
 
         @Override
@@ -8909,6 +8909,7 @@ public class TenantEndpoint {
             this.content = content;
         }
     }
+
     @Tag(name = "Recomputation Requests")
     @Operation(
             summary = "Update  recomputation request by id",
@@ -8959,7 +8960,7 @@ public class TenantEndpoint {
                     required = true,
                     example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
                     schema = @Schema(type = SchemaType.STRING))
-            @PathParam("id") @Valid @NotFoundEntity( repository = TenantRepository.class,
+            @PathParam("id") @Valid @NotFoundEntity(repository = TenantRepository.class,
                     message = "There is no Tenant with the following id: ") String id,
             @Parameter(description = "The ID of the recomputation request to update",
                     required = true,
@@ -8994,5 +8995,76 @@ public class TenantEndpoint {
 
         var response = recomputationService.updateRecomputationRequest(id, requestId, request, utility.getUserUniqueIdentifier());
         return Response.ok(response).build();
+    }
+
+    @Tag(name = "Recomputation Requests")
+    @Operation(
+            summary = "Update  status recomputation request by id",
+            description = "Update status of specific recomputation request"
+    )
+    @APIResponse(
+            responseCode = "201",
+            description = "Status of Recomputation Request Updated successfully.",
+            content = @Content(schema = @Schema(implementation = RecomputationRequestStatusResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+
+    @PATCH
+    @Path("/{id}/recomputation/requests/{request-id}/status")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint
+    public Response updateRecomputationRequestStatus(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation request to update status.",
+                    required = true,
+                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("request-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestRepository.class,
+                    message = "There is no Recomputation Request with the following id: ")
+            String requestId,
+            @Valid UpdateRecomputationRequestStatus updateRequest) {
+
+        return Response.ok(
+                recomputationService.updateStatus(
+                        id,
+                        requestId,
+                        updateRequest,
+                        utility.getUserUniqueIdentifier()
+                )
+        ).build();
     }
 }
