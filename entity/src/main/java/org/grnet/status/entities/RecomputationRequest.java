@@ -9,6 +9,8 @@ import org.hibernate.annotations.UuidGenerator;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -75,4 +77,12 @@ public class RecomputationRequest {
 
     @OneToMany(mappedBy = "recomputationRequest", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<RecomputationRequestReportActivity> activities = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(
+            name = "t_Recomputation_Request_Definition",
+            joinColumns = @JoinColumn(name = "recomputation_request_id")
+    )
+    @Column(name = "recomputation_definition_id", nullable = false)
+    private Set<String> recomputationDefinitionIds = new HashSet<>();
 }

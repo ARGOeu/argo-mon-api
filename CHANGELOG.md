@@ -35,6 +35,7 @@ According to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) , the `Unr
 -[#279](https://github.com/ARGOeu/argo-mon-api/pull/279) ARGO-6098 Rename Recomputation to recomputationDefinition
 -[#280](https://github.com/ARGOeu/argo-mon-api/pull/280) ARGO-6100 Implement endpoint to update Recomputation Request status
 -[#281](https://github.com/ARGOeu/argo-mon-api/pull/281) ARGO-6101 Implement endpoint to update a Recomputation Request comment- #281
+-[#282](https://github.com/ARGOeu/argo-mon-api/pull/282) ARGO-6102 Implement endpoint to associate a Recomputation definition with a Recomputation Request
 
 ### Fix
 -[#261](https://github.com/ARGOeu/argo-mon-api/pull/261) ARGO-5988 Automate process no start time
