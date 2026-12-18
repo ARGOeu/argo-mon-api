@@ -23,7 +23,7 @@ public class RecomputationRequestReportActivity {
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "recomputation_request_id", nullable = false)
-    private RecomputationRequest recomputationReport;
+    private RecomputationRequest recomputationRequest;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "previous_status", length = 50)

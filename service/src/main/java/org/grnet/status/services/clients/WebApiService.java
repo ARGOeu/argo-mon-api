@@ -12,6 +12,7 @@ import org.grnet.status.dtos.Status;
 import org.grnet.status.dtos.argo.ArgoWebApiErrorResponse;
 import org.grnet.status.dtos.argo.web.api.ArgoCreateRecomputationDefinitionResponse;
 import org.grnet.status.dtos.argo.web.api.ArgoRecomputationDefinitionResponse;
+import org.grnet.status.dtos.argo.web.api.ArgoRecomputationDefinitionsResponse;
 import org.grnet.status.dtos.argo.web.api.RecomputationDefinitionResponse;
 import org.grnet.status.dtos.profile.metric.MetricProfileResponse;
 import org.grnet.status.dtos.readiness.WebApiTenantReadiness;
@@ -1517,7 +1518,7 @@ public class WebApiService {
         }
     }
 
-    public ArgoRecomputationDefinitionResponse<List<RecomputationDefinitionResponse>> getRecomputationDefinitions(
+    public ArgoRecomputationDefinitionsResponse getRecomputationDefinitions(
             String tenantId, String date, String report) {
 
         try (var response = argoWebApiClient.getRecomputationDefinitions(
@@ -1529,7 +1530,7 @@ public class WebApiService {
 
             if (response.getStatus() != 200) {
                 throw new WebApplicationException(
-                        "Failed to retrieve recomputation definitions  from Web API. HTTP status: "
+                        "Failed to retrieve recomputation definitions from Web API. HTTP status: "
                                 + response.getStatus(),
                         response.getStatus()
                 );
@@ -1539,15 +1540,13 @@ public class WebApiService {
 
             return objectMapper.readValue(
                     json,
-                    new TypeReference<ArgoRecomputationDefinitionResponse<List<RecomputationDefinitionResponse>>>() {}
+                    ArgoRecomputationDefinitionsResponse.class
             );
-
         } catch (Exception e) {
             LOG.errorf(e, "Failed to retrieve recomputation definitions for tenant %s", tenantId);
             throw new RuntimeException("Failed to retrieve recomputation definitions", e);
         }
     }
-
     public ArgoRecomputationDefinitionResponse getRecomputationDefinitionById(String tenantId, String recomputationId) {
 
         try {

@@ -9,7 +9,7 @@ import java.util.UUID;
 
 @Getter
 @Setter
-public class RecomputationRequestComment {
+public class RecomputationRequestCommentResponse {
 
     private UUID id;
 

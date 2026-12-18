@@ -33,4 +33,5 @@ public class RecomputationDefinitionResponse extends RecomputationDefinitionRequ
     private List<RecomputationDefinitionHistoryDto> history;
 
 
+    private String recomputationRequestId;
 }

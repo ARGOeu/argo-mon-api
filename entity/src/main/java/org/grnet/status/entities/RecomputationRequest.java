@@ -70,9 +70,9 @@ public class RecomputationRequest {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @OneToMany(mappedBy = "recomputationReport", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "recomputationRequest", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<RecomputationRequestComment> comments = new ArrayList<>();
 
-    @OneToMany(mappedBy = "recomputationReport", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "recomputationRequest", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<RecomputationRequestReportActivity> activities = new ArrayList<>();
 }

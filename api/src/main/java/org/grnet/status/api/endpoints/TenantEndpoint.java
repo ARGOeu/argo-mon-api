@@ -71,9 +71,12 @@ import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionEl
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionRequestDto;
 import org.grnet.status.dtos.recomputation.definitions.RecomputationDefinitionStatusRequestDto;
 import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequestComment;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestCommentResponse;
 import org.grnet.status.dtos.recomputation.requests.RecomputationRequestResponse;
 import org.grnet.status.dtos.recomputation.requests.RecomputationRequestStatusResponse;
 import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequest;
+import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequestComment;
 import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequestStatus;
 import org.grnet.status.dtos.report.FullReportResponseDto;
 import org.grnet.status.dtos.report.PartialReportResponseDto;
@@ -120,6 +123,7 @@ import org.grnet.status.enums.resources.TenantResource;
 import org.grnet.status.repositories.DowntimeRepository;
 import org.grnet.status.repositories.IncidentActivityRepository;
 import org.grnet.status.repositories.IncidentRepository;
+import org.grnet.status.repositories.RecomputationRequestCommentRepository;
 import org.grnet.status.repositories.RecomputationRequestRepository;
 import org.grnet.status.repositories.StatusPageRepository;
 import org.grnet.status.repositories.TenantInvitationRepository;
@@ -8992,7 +8996,6 @@ public class TenantEndpoint {
                     )
             )
             UpdateRecomputationRequest request) {
-
         var response = recomputationService.updateRecomputationRequest(id, requestId, request, utility.getUserUniqueIdentifier());
         return Response.ok(response).build();
     }
@@ -9058,13 +9061,407 @@ public class TenantEndpoint {
             String requestId,
             @Valid UpdateRecomputationRequestStatus updateRequest) {
 
-        return Response.ok(
-                recomputationService.updateStatus(
-                        id,
-                        requestId,
-                        updateRequest,
-                        utility.getUserUniqueIdentifier()
-                )
-        ).build();
+        var response =recomputationService.updateStatus( id, requestId, updateRequest, utility.getUserUniqueIdentifier());
+        return Response.ok(response).build();
     }
+
+
+    @Tag(name = "Recomputation Requests")
+    @Operation(
+            summary = "Add comment to  recomputation request by id",
+            description = "Add comment to recomputation  recomputation request based on the id"
+    )
+    @APIResponse(
+            responseCode = "201",
+            description = "Comment added successfully to Recomputation Request.",
+            content = @Content(schema = @Schema(implementation = RecomputationRequestCommentResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @POST
+    @Path("/{id}/recomputation/requests/{request-id}/comments")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )
+    public Response addComment(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation request to update status.",
+                    required = true,
+                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("request-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestRepository.class,
+                    message = "There is no Recomputation Request with the following id: ")
+            String requestId,
+            @Valid CreateRecomputationRequestComment dto) {
+
+        var response = recomputationService.addComment(id, requestId, dto, utility.getUserUniqueIdentifier());
+        return Response.ok(response).build();
+    }
+
+    @Tag(name = "Recomputation Requests")
+    @Operation(
+            summary = "Retrieve the list of comments for specific recomputation request",
+            description = "Retrieve the list of comments for specific recomputation request"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Comment retrieved successfully for the specific recomputation request.",
+            content = @Content(schema = @Schema(implementation = RecomputationRequestCommentResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @GET
+    @Path("/{id}/recomputation/requests/{request-id}/comments")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )
+    public Response getComments(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation request to update status.",
+                    required = true,
+                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("request-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestRepository.class,
+                    message = "There is no Recomputation Request with the following id: ")
+            String requestId) {
+
+        var response = recomputationService.getComments(id, requestId);
+        return Response.ok(response).build();
+    }
+
+    @Tag(name = "Recomputation Requests")
+    @Operation(
+            summary = "Retrieve a specific comment for specific recomputation request",
+            description = "Retrieve a comment by id for specific recomputation request"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Comment retrieved successfully for the specific recomputation request.",
+            content = @Content(schema = @Schema(implementation = RecomputationRequestCommentResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @GET
+    @Path("/{id}/recomputation/requests/{request-id}/comments/{comment-id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )
+    public Response getComment(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation request to update status.",
+                    required = true,
+                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("request-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestRepository.class,
+                    message = "There is no Recomputation Request with the following id: ")
+            String requestId,
+
+            @Parameter(description = "The ID of the comment.",
+                    required = true,
+                    example = "dd1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("comment-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestCommentRepository.class,
+                    message = "There is no comment with the following id: ")
+            String commentId) {
+
+        var response = recomputationService.getComment(id, requestId, commentId);
+        return Response.ok(response).build();
+    }
+
+    @Tag(name = "Recomputation Requests")
+    @Operation(
+            summary = "Delete a specific comment for specific recomputation request",
+            description = "Delete a comment by id for specific recomputation request"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Comment deleted successfully for the specific recomputation request.",
+            content = @Content(schema = @Schema(implementation = InformativeResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @DELETE
+    @Path("/{id}/recomputation/requests/{request-id}/comments/{comment-id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )
+    public Response deleteComment(
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation request to update status.",
+                    required = true,
+                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("request-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestRepository.class,
+                    message = "There is no Recomputation Request with the following id: ")
+            String requestId,
+
+            @Parameter(description = "The ID of the comment.",
+                    required = true,
+                    example = "dd1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("comment-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestCommentRepository.class,
+                    message = "There is no comment with the following id: ")
+            String commentId) {
+
+        recomputationService.deleteComment(id, requestId, commentId);
+
+        var informativeResponse = new InformativeResponse();
+        informativeResponse.code = 200;
+        informativeResponse.message = "Comment has been successfully deleted.";
+
+        return Response.ok().entity(informativeResponse).build();
+    }
+
+    @Tag(name = "Recomputation Requests")
+    @Operation(
+            summary = "Update a specific comment for specific recomputation request",
+            description = "Update a comment by id for specific recomputation request"
+    )
+    @APIResponse(
+            responseCode = "200",
+            description = "Comment updated successfully for the specific recomputation request.",
+            content = @Content(schema = @Schema(implementation = RecomputationRequestCommentResponse.class))
+    )
+
+    @APIResponse(
+            responseCode = "401",
+            description = "User has not been authenticated.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "404",
+            description = "Page not found.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @APIResponse(
+            responseCode = "500",
+            description = "Internal Server Error.",
+            content = @Content(schema = @Schema(
+                    type = SchemaType.OBJECT,
+                    implementation = InformativeResponse.class))
+    )
+    @PUT
+    @Path("/{id}/recomputation/requests/{request-id}/comments/{comment-id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @SecuredEndpoint(
+            params = {
+                    @ParamRef(
+                            param = "id",
+                            type = ParamType.PATH,
+                            referTo = TenantResource.class
+                    )
+            }
+    )
+    public Response updateComment(
+
+            @Parameter(description = "The ID of the tenant to retrieve.",
+                    required = true,
+                    example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("id")
+            @Valid
+            @NotFoundEntity(
+                    repository = TenantRepository.class,
+                    message = "There is no Tenant with the following id: ")
+            String id,
+            @Parameter(description = "The ID of the recomputation request to update status.",
+                    required = true,
+                    example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("request-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestRepository.class,
+                    message = "There is no Recomputation Request with the following id: ")
+            String requestId,
+
+            @Parameter(description = "The ID of the comment.",
+                    required = true,
+                    example = "dd1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
+                    schema = @Schema(type = SchemaType.STRING))
+            @PathParam("comment-id")
+            @Valid
+            @NotFoundEntity(
+                    repository = RecomputationRequestCommentRepository.class,
+                    message = "There is no comment with the following id: ")
+            String commentId,
+            @Valid UpdateRecomputationRequestComment dto) {
+
+        var response = recomputationService.updateComment(
+                id, requestId, commentId, dto, utility.getUserUniqueIdentifier());
+        return Response.ok(response).build();
+
+    }
+
 }

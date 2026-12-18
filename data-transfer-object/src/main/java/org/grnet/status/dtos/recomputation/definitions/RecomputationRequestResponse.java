@@ -103,11 +103,11 @@ public class RecomputationRequestResponse {
 
     @Schema(
             type = SchemaType.ARRAY,
-            implementation = RecomputationRequestComment.class,
+            implementation = RecomputationRequestCommentResponse.class,
             description = "Comments associated with the issue report"
     )
     @JsonProperty("comments")
-    public List<RecomputationRequestComment> comments;
+    public List<RecomputationRequestCommentResponse> comments;
 
     @Schema(
             type = SchemaType.ARRAY,
