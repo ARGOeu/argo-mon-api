@@ -85,4 +85,11 @@ public class RecomputationRequest {
     )
     @Column(name = "recomputation_definition_id", nullable = false)
     private Set<String> recomputationDefinitionIds = new HashSet<>();
+
+    @OneToMany(
+            mappedBy = "recomputationRequest",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<RecomputationRequestAttachment> attachments = new ArrayList<>();
 }

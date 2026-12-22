@@ -7945,7 +7945,7 @@ public class TenantEndpoint {
                     )
             }
     )
-    public Response updateRecomputations(
+    public Response updateRecomputationDefinitions(
             @Parameter(description = "The ID of the tenant.",
                     required = true,
                     example = "42c1152d-e23c-4a19-b51a-b27f1eb7f37f",
@@ -8560,7 +8560,21 @@ public class TenantEndpoint {
                                               "period_start": "2026-12-01T00:00:00Z",
                                               "period_end": "2026-12-07T23:59:59Z",
                                               "requester_name": "John Doe",
-                                              "requester_email": "john.doe@example.com"
+                                              "requester_email": "john.doe@example.com",
+                                                 "attachments": [
+                                                                     {
+                                                                       "file_name": "screenshot.png",
+                                                                       "data": "data:image/png;base64,iVBORw0KGgo..."
+                                                                     },
+                                                                     {
+                                                                       "file_name": "report.pdf",
+                                                                       "data": "data:application/pdf;base64,JVBERi0xLjQ..."
+                                                                     },
+                                                                     {
+                                                                       "file_name": "results.xlsx",
+                                                                       "data": "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,..."
+                                                                     }
+                                                                   ]
                                             }
                                             """
                             )
@@ -8990,8 +9004,22 @@ public class TenantEndpoint {
                                               "period_start": "2027-01-01T00:00:00Z",
                                               "period_end": "2027-01-07T23:59:59Z",
                                               "requester_name": "John Doe",
-                                              "requester_email": "john.doe@example.com"
-                                            }
+                                              "requester_email": "john.doe@example.com",
+                                               "attachments": [
+                                                {
+                                                  "file_name": "screenshot.png",
+                                                  "data": "data:image/png;base64,iVBORw0KGgo..."
+                                                },
+                                                {
+                                                  "file_name": "report.pdf",
+                                                  "data": "data:application/pdf;base64,JVBERi0xLjQ..."
+                                                },
+                                                {
+                                                  "file_name": "results.xlsx",
+                                                  "data": "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,..."
+                                                }
+                                              ]
+                                              }                                            
                                             """
                             )
                     )
@@ -9123,7 +9151,8 @@ public class TenantEndpoint {
                     repository = TenantRepository.class,
                     message = "There is no Tenant with the following id: ")
             String id,
-            @Parameter(description = "The ID of the recomputation request to update status.",
+
+            @Parameter(description = "The ID of the recomputation request.",
                     required = true,
                     example = "c1c1152d-e23c-4a19-b51a-b27f1eb7f37f",
                     schema = @Schema(type = SchemaType.STRING))
@@ -9133,9 +9162,49 @@ public class TenantEndpoint {
                     repository = RecomputationRequestRepository.class,
                     message = "There is no Recomputation Request with the following id: ")
             String requestId,
+
+            @RequestBody(
+                    description = "Comment to add to the recomputation request, optionally including file or image attachments.",
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON,
+                            examples = {
+                                    @ExampleObject(
+                                            name = "Comment with attachments",
+                                            summary = "Create a comment with file and image attachments",
+                                            value = """
+                                                {
+                                                  "comment": "Please check the attached report and screenshot.",
+                                                  "attachments": [
+                                                    {
+                                                      "file_name": "report.pdf",
+                                                      "data": "data:application/pdf;base64,JVBERi0xLjQK..."
+                                                    },
+                                                    {
+                                                      "file_name": "screenshot.png",
+                                                      "data": "data:image/png;base64,iVBORw0KGgo..."
+                                                    }
+                                                  ]
+                                                }
+                                                """
+                                    ),
+                                    @ExampleObject(
+                                            name = "Comment without attachments",
+                                            summary = "Create a comment without attachments",
+                                            value = """
+                                                {
+                                                  "comment": "Please review the recomputation results."
+                                                }
+                                                """
+                                    )
+                            }
+                    )
+            )
             @Valid CreateRecomputationRequestComment dto) {
 
-        var response = recomputationService.addComment(id, requestId, dto, utility.getUserUniqueIdentifier());
+        var response = recomputationService.addComment(
+                id, requestId, dto, utility.getUserUniqueIdentifier());
+
         return Response.ok(response).build();
     }
 
@@ -9624,7 +9693,49 @@ public class TenantEndpoint {
                     repository = RecomputationRequestCommentRepository.class,
                     message = "There is no comment with the following id: ")
             String commentId,
-            @Valid UpdateRecomputationRequestComment dto) {
+            @Valid @RequestBody(
+                    description = "Updated comment content and attachments. "
+                            + "Existing attachments can be retained by providing their IDs. "
+                            + "New attachments must include a filename and Base64 data. "
+                            + "An empty attachments array removes all attachments.",
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON,
+                            examples = {
+                                    @ExampleObject(
+                                            name = "Update comment with attachments",
+                                            summary = "Update the comment, retain an attachment and add another",
+                                            value = """
+                                        {
+                                          "comment": "Updated comment with additional information.",
+                                                                     "attachments": [
+                                                    {
+                                                      "file_name": "report.pdf",
+                                                      "data": "data:application/pdf;base64,JVBERi0xLjQK..."
+                                                    },
+                                                    {
+                                                      "file_name": "screenshot.png",
+                                                      "data": "data:image/png;base64,iVBORw0KGgo..."
+                                                    }
+                                                  ]
+                      
+                                        }
+                                        """
+                                    ),
+                                    @ExampleObject(
+                                            name = "Remove all attachments",
+                                            summary = "Update the comment and remove all its attachments",
+                                            value = """
+                                        {
+                                          "comment": "Updated comment without attachments.",
+                                          "attachments": []
+                                        }
+                                        """
+                                    )
+                            }
+                    )
+            )
+            UpdateRecomputationRequestComment dto) {
 
         var response = recomputationService.updateComment(
                 id, requestId, commentId, dto, utility.getUserUniqueIdentifier());

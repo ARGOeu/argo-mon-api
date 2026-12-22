@@ -12,6 +12,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.grnet.status.dtos.RecomputationRequestAttachmentDto;
 
 import java.time.Instant;
 import java.util.List;
@@ -71,4 +72,11 @@ public class UpdateRecomputationRequest {
             description = "Services and optional hostnames affected by the issue"
     )
     private List<RecomputationRequestAffectedItemsDto> affectedItems;
+
+   @Valid
+   @Schema(
+           description = "Files and images attached to the recomputation request",
+           implementation = RecomputationRequestAttachmentDto.class
+   )
+   private List<RecomputationRequestAttachmentDto> attachments;
 }

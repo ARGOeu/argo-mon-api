@@ -3,6 +3,7 @@ package org.grnet.status.mappers;
 import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequest;
 import org.grnet.status.dtos.recomputation.requests.RecomputationRequestAffectedItemsDto;
 import org.grnet.status.dtos.recomputation.requests.CreateRecomputationRequestComment;
+import org.grnet.status.dtos.recomputation.requests.RecomputationRequestAttachmentResponse;
 import org.grnet.status.dtos.recomputation.requests.RecomputationRequestCommentResponse;
 import org.grnet.status.dtos.recomputation.requests.RecomputationRequestResponse;
 import org.grnet.status.dtos.recomputation.requests.RecomputationRequestActivityDto;
@@ -10,15 +11,19 @@ import org.grnet.status.dtos.recomputation.requests.RecomputationRequestStatusRe
 import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequest;
 import org.grnet.status.entities.RecomputationRequest;
 import org.grnet.status.dtos.recomputation.requests.UpdateRecomputationRequestComment;
+import org.grnet.status.entities.RecomputationRequestAttachment;
 import org.grnet.status.entities.RecomputationRequestComment;
 import org.grnet.status.entities.RecomputationRequestReportActivity;
 import org.grnet.status.entities.RecomputationRequestAffectedItems;
+import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.factory.Mappers;
 
 import java.util.List;
+
+import org.mapstruct.Named;
 
 @Mapper
 public interface RecomputationRequestMapper {
@@ -35,6 +40,7 @@ public interface RecomputationRequestMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "comments", ignore = true)
     @Mapping(target = "activities", ignore = true)
+    @Mapping(target = "attachments", ignore = true)
     RecomputationRequest requestToEntity(
             CreateRecomputationRequest request
     );
@@ -54,9 +60,6 @@ public interface RecomputationRequestMapper {
             List<RecomputationRequestAffectedItemsDto> dtos
     );
 
-    RecomputationRequestResponse entityToResponse(
-            RecomputationRequest entity
-    );
 
     @Mapping(target = "statusDescription", source = "statusDescription")
     RecomputationRequestActivityDto activityToDTO(
@@ -73,6 +76,7 @@ public interface RecomputationRequestMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "comments", ignore = true)
     @Mapping(target = "activities", ignore = true)
+    @Mapping(target = "attachments", ignore = true)
     void updateEntity(
             UpdateRecomputationRequest request,
             @MappingTarget RecomputationRequest entity);
@@ -86,25 +90,19 @@ public interface RecomputationRequestMapper {
     @Mapping(target = "recomputationRequest", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "attachments", ignore = true)
     RecomputationRequestComment requestToEntity(
             CreateRecomputationRequestComment dto);
 
-//    @Mapping(target = "id", source = "id")
-//    @Mapping(target = "comment", source = "comment")
-//    @Mapping(target = "createdBy", source = "createdBy")
-//    @Mapping(target = "createdAt", source = "createdAt")
-//    @Mapping(target = "updatedBy", source = "updatedBy")
-//    @Mapping(target = "updatedAt", source = "updatedAt")
-//    RecomputationRequestCommentResponse commentToDTO(
-//            RecomputationRequestComment entity
-//    );
-
+    @Mapping(target = "attachments", source = "attachments")
     RecomputationRequestCommentResponse commentToDTO(
-            RecomputationRequestComment entity
+            RecomputationRequestComment entity,
+            @Context String apiServerUrl
     );
 
     List<RecomputationRequestCommentResponse> commentsToDTO(
-            List<org.grnet.status.entities.RecomputationRequestComment> entities
+            List<RecomputationRequestComment> entities,
+            @Context String apiServerUrl
     );
 
     @Mapping(target = "id", ignore = true)
@@ -113,8 +111,25 @@ public interface RecomputationRequestMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedBy", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "attachments", ignore = true)
     void updateCommentEntity(
             UpdateRecomputationRequestComment dto,
             @MappingTarget org.grnet.status.entities.RecomputationRequestComment entity
     );
+
+    @Mapping(target = "attachments", source = "attachments")
+    RecomputationRequestResponse entityToResponse(
+            RecomputationRequest entity,
+            @Context String apiServerUrl
+    );
+
+    @Mapping(
+            target = "url",
+            expression = "java(apiServerUrl + \"/logos\" + entity.getStoragePath())"
+    )
+    RecomputationRequestAttachmentResponse attachmentToDTO(
+            RecomputationRequestAttachment entity,
+            @Context String apiServerUrl
+    );
+
 }

@@ -21,7 +21,7 @@ public class RecomputationRequestResponse {
     @Schema(
             type = SchemaType.STRING,
             implementation = String.class,
-            description = "Unique identifier of the issue report",
+            description = "Unique identifier of the recomputation request",
             example = "7cbccbcd-7407-4190-8223-08b1ca2437b5"
     )
     @JsonProperty("id")
@@ -29,7 +29,7 @@ public class RecomputationRequestResponse {
 
     @Schema(
             type = SchemaType.STRING,
-            description = "Identifier of the tenant associated with the issue report",
+            description = "Identifier of the tenant associated with the recomputation request",
             example = "eosc-beyond"
     )
     @JsonProperty("tenant_id")
@@ -37,7 +37,7 @@ public class RecomputationRequestResponse {
 
     @Schema(
             type = SchemaType.STRING,
-            description = "Name of the person who submitted the issue",
+            description = "Name of the person who submitted the recomputation request",
             example = "John Doe"
     )
     @JsonProperty("requester_name")
@@ -53,7 +53,7 @@ public class RecomputationRequestResponse {
 
     @Schema(
             type = SchemaType.STRING,
-            description = "Description of the recomputation issue",
+            description = "Description of the recomputation request",
             example = "Missing results for some endpoints in the ENES report."
     )
     @JsonProperty("description")
@@ -79,7 +79,7 @@ public class RecomputationRequestResponse {
 
     @Schema(
             type = SchemaType.STRING,
-            description = "Current status of the issue report",
+            description = "Current status of the recomputation request",
             example = "SUBMITTED"
     )
     @JsonProperty("status")
@@ -105,7 +105,7 @@ public class RecomputationRequestResponse {
     @Schema(
             type = SchemaType.ARRAY,
             implementation = RecomputationRequestCommentResponse.class,
-            description = "Comments associated with the issue report"
+            description = "Comments associated with the recomputation request"
     )
     @JsonProperty("comments")
     public List<RecomputationRequestCommentResponse> comments;
@@ -113,14 +113,14 @@ public class RecomputationRequestResponse {
     @Schema(
             type = SchemaType.ARRAY,
             implementation = RecomputationRequestActivityDto.class,
-            description = "Status change history of the issue report"
+            description = "Status change history of the recomputation request"
     )
     @JsonProperty("activities")
     public List<RecomputationRequestActivityDto> activities;
 
     @Schema(
             type = SchemaType.STRING,
-            description = "Username of the person who created the issue report",
+            description = "Username of the person who created the recomputation request",
             example = "john.doe@example.com"
     )
     @JsonProperty("created_by")
@@ -129,7 +129,7 @@ public class RecomputationRequestResponse {
     @Schema(
             type = SchemaType.STRING,
             implementation = Instant.class,
-            description = "Timestamp when the issue report was created",
+            description = "Timestamp when the recomputation request was created",
             example = "2026-12-10T10:30:00Z"
     )
     @JsonProperty("created_at")
@@ -137,7 +137,7 @@ public class RecomputationRequestResponse {
 
     @Schema(
             type = SchemaType.STRING,
-            description = "Username of the person who last updated the issue report",
+            description = "Username of the person who last updated the recomputation request",
             example = "admin@example.com"
     )
     @JsonProperty("updated_by")
@@ -147,7 +147,7 @@ public class RecomputationRequestResponse {
     @Schema(
             type = SchemaType.STRING,
             implementation = Instant.class,
-            description = "Timestamp when the issue report was last updated",
+            description = "Timestamp when the recomputation request was last updated",
             example = "2026-12-10T11:30:00Z"
     )
     @JsonProperty("updated_at")
@@ -161,4 +161,11 @@ public class RecomputationRequestResponse {
     )
     @JsonProperty("recomputation_definition_ids")
     public Set<String> recomputationDefinitionIds;
+    @Schema(
+            type = SchemaType.ARRAY,
+            implementation = RecomputationRequestAttachmentResponse.class,
+            description = "Images and files attached to the recomputation request"
+    )
+    @JsonProperty("attachments")
+    public List<RecomputationRequestAttachmentResponse> attachments;
 }
