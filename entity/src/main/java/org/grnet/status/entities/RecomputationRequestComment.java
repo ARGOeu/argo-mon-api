@@ -6,6 +6,8 @@ import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @Setter
@@ -36,4 +38,11 @@ public class RecomputationRequestComment {
 
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    @OneToMany(
+            mappedBy = "comment",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<RecomputationRequestAttachment> attachments = new ArrayList<>();
 }

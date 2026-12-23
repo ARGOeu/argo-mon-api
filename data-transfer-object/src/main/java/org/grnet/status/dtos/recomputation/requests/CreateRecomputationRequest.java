@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.grnet.status.dtos.RecomputationRequestAttachmentDto;
 
 import java.time.Instant;
 import java.util.List;
@@ -73,4 +74,13 @@ public class CreateRecomputationRequest {
                 example = "john.doe@example.com"
         )
         private String requesterEmail;
+
+        @Valid
+        @Schema(
+                description = "Files and images attached to the recomputation request",
+                implementation = RecomputationRequestAttachmentDto.class
+        )
+        private List<RecomputationRequestAttachmentDto> attachments;
 }
+
+

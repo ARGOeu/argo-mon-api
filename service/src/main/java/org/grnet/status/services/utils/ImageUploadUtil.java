@@ -106,4 +106,69 @@ public class ImageUploadUtil {
         if (png.exists()) png.delete();
         if (jpg.exists()) jpg.delete();
     }
+
+
+    public String saveBase64File(
+            String baseDir,
+            String base64,
+            String filenameWithoutExt,
+            String subPath) {
+
+        try {
+            if (base64 == null || base64.isBlank()) {
+                return null;
+            }
+
+            if (!base64.startsWith("data:") || !base64.contains(";base64,")) {
+                throw new BadRequestException("Invalid Base64 data URL");
+            }
+
+            int semiColonIndex = base64.indexOf(';');
+            String mimeType = base64.substring(5, semiColonIndex);
+
+            String extension = switch (mimeType) {
+                case "image/png" -> ".png";
+                case "image/jpeg", "image/jpg" -> ".jpg";
+                case "application/pdf" -> ".pdf";
+                case "application/msword" -> ".doc";
+                case "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> ".docx";
+                case "application/vnd.ms-excel" -> ".xls";
+                case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> ".xlsx";
+                case "text/plain" -> ".txt";
+                case "text/csv" -> ".csv";
+                default -> throw new BadRequestException(
+                        "Unsupported attachment type: " + mimeType
+                );
+            };
+
+            String encodedData = base64.substring(base64.indexOf(',') + 1);
+            byte[] fileBytes = Base64.getDecoder().decode(encodedData);
+
+            if (fileBytes.length > MAX_FILE_SIZE) {
+                throw new BadRequestException("Attachment size exceeds 5MB limit");
+            }
+
+            File uploadDir = new File(baseDir, subPath);
+            if (!uploadDir.exists() && !uploadDir.mkdirs()) {
+                throw new InternalServerErrorException("Failed to create upload directory");
+            }
+
+            File file = new File(uploadDir, filenameWithoutExt + extension);
+
+            try (FileOutputStream fos = new FileOutputStream(file)) {
+                fos.write(fileBytes);
+            }
+
+            return subPath + filenameWithoutExt + extension;
+
+        } catch (BadRequestException | InternalServerErrorException e) {
+            throw e;
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Invalid Base64 encoding");
+        } catch (Exception e) {
+            throw new InternalServerErrorException(
+                    "Failed to save attachment: " + e.getMessage()
+            );
+        }
+    }
 }
